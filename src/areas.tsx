@@ -29,31 +29,11 @@ export const areas: Area[] = [
     ruta: '/recetas',
     nombre: 'Recetas',
     icono: <path d="M6 4h12v16H6zM9 9h6M9 13h6M9 17h3" />,
-    provisoria: {
-      descripcion: 'Los ingredientes de cada producto y cuánto rinde.',
-      pendientes: [
-        'Crear recetas con sus ingredientes',
-        'Indicar cuántas unidades salen',
-        'Ver cuánto cuesta hacer cada unidad',
-      ],
-      registro: ['receta guardada', 'recetas guardadas'],
-      tabla: 'recetas',
-    },
   },
   {
     ruta: '/horneados',
     nombre: 'Horneados',
     icono: <path d="M4 5h16v14H4zM4 9h16M7 7h.01M10 7h.01M8 16v-1a4 3 0 0 1 8 0v1z" />,
-    provisoria: {
-      descripcion: 'Cada tanda que sale del horno.',
-      pendientes: [
-        'Anotar una tanda a partir de una receta',
-        'Descontar los insumos usados',
-        'Sumar el pan listo al inventario',
-      ],
-      registro: ['horneado guardado', 'horneados guardados'],
-      tabla: 'horneados',
-    },
   },
   {
     ruta: '/ventas',

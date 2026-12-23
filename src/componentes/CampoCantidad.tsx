@@ -1,4 +1,4 @@
-import { leerNumero, medidas, type Unidad } from '../formato'
+import { escribirNumero, leerNumero, medidas, type Unidad } from '../formato'
 
 /** Lo que la persona escribió y en qué medida: "1,5" y "kg". */
 export interface Cantidad {
@@ -10,6 +10,13 @@ export const cantidadVacia = (unidad: Unidad): Cantidad => ({
   texto: '',
   medida: medidas[unidad][0].nombre,
 })
+
+/** Una cantidad guardada, lista para editar: 750 g queda "750" en "g". */
+export function escribirCantidad(cantidad: number, unidad: Unidad): Cantidad {
+  const opciones = medidas[unidad]
+  const { nombre, factor } = opciones.find((m) => cantidad >= m.factor) ?? opciones[0]
+  return { texto: escribirNumero(cantidad / factor), medida: nombre }
+}
 
 /** Pasa lo escrito a la unidad en que se guarda, o `null` si no es un número. */
 export function leerCantidad({ texto, medida }: Cantidad, unidad: Unidad): number | null {

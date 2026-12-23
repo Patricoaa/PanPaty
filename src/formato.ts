@@ -31,6 +31,9 @@ export function leerNumero(texto: string): number | null {
   return /^\d+(\.\d+)?$/.test(limpio) ? Number(limpio) : null
 }
 
+/** Un número para poner en un campo, de modo que `leerNumero` lo lea igual. */
+export const escribirNumero = (valor: number) => String(valor).replace('.', ',')
+
 /** Lee pesos enteros: "18000", "18.000" o "$ 18.000". */
 export function leerPesos(texto: string): number | null {
   const valor = leerNumero(texto.replace('$', ''))

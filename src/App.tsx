@@ -3,11 +3,15 @@ import { areas } from './areas'
 import { Compras } from './pantallas/Compras'
 import { DetalleInsumo } from './pantallas/DetalleInsumo'
 import { Entrar } from './pantallas/Entrar'
+import { EditarReceta } from './pantallas/EditarReceta'
+import { Horneados } from './pantallas/Horneados'
 import { Inventario } from './pantallas/Inventario'
 import { NuevaCompra } from './pantallas/NuevaCompra'
+import { NuevoHorneado } from './pantallas/NuevoHorneado'
 import { PantallaArea } from './pantallas/PantallaArea'
 import { Pendiente } from './pantallas/Pendiente'
 import { Personas } from './pantallas/Personas'
+import { Recetas } from './pantallas/Recetas'
 import { salir } from './supabase'
 import { useRegistro } from './useRegistro'
 import { useSesion } from './useSesion'
@@ -49,6 +53,10 @@ export function App() {
           <Routes>
             <Route path="/inventario" element={<Inventario />} />
             <Route path="/inventario/:id" element={<DetalleInsumo />} />
+            <Route path="/recetas" element={<Recetas />} />
+            <Route path="/recetas/:id" element={<EditarReceta />} />
+            <Route path="/horneados" element={<Horneados />} />
+            <Route path="/horneados/nuevo" element={<NuevoHorneado />} />
             <Route path="/compras" element={<Compras />} />
             <Route path="/compras/nueva" element={<NuevaCompra />} />
             {areas.map(

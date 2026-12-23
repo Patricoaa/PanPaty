@@ -7,8 +7,8 @@ las personas ven los mismos datos.
 Cada persona se registra y entra con su cuenta de Google, sin contraseñas nuevas. En Android se instala
 desde Chrome y queda con su ícono, como cualquier otra app.
 
-**Estado:** ya funcionan Compras e Inventario de insumos. Recetas, Horneados y
-Ventas todavía no se pueden usar: cada área se construye por separado.
+**Estado:** ya funcionan Compras, Inventario de insumos, Recetas y Horneados.
+Ventas todavía no se puede usar.
 
 ## Dejarla funcionando (una sola vez)
 
@@ -46,15 +46,21 @@ respaldos automáticos**.
 
 - **Empezar:** en **Inventario** crea cada insumo. Si ya tienes de él, ábrelo y toca **Corregir con conteo** para anotar cuánto hay.
 - **Comprar:** en **Compras > Anotar compra** pon cuánto compraste en total y cuánto pagaste. Suma al stock y actualiza el costo. Si te equivocaste, borra la compra y anótala de nuevo.
-- **Sacar:** abre el insumo y toca **Anotar salida** para mermas u otros usos. Mientras no exista Horneados, anota así también lo que gastas al hornear.
+- **Sacar:** abre el insumo y toca **Anotar salida** para mermas u otros usos. Lo que gastas al hornear se descuenta solo al anotar el horneado.
+
+## Recetas y horneados
+
+- **Crear la receta:** en **Recetas > Nueva receta** pon qué lleva una tanda y cuántas unidades salen. Muestra el costo de los insumos y, si pones el precio de venta, cuánto queda por unidad.
+- **Hornear:** en **Horneados > Anotar horneado** pon cuántas tandas hiciste y cuántas unidades salieron de verdad. Descuenta los insumos y suma las unidades a **Listo para vender**.
+- **Corregir:** si te equivocaste, borra el horneado y anótalo de nuevo. Los insumos vuelven al inventario.
 
 ## Qué se guarda
 
 | Área | Tablas | Cómo funciona |
 | --- | --- | --- |
 | Inventario | `insumos`, `productos`, `movimientos` | El stock es la suma de entradas y salidas. No se guarda aparte, así siempre se puede saber de dónde salió. |
-| Recetas | `recetas`, `receta_ingredientes` | Cada receta hace un producto y dice cuántas unidades rinde. |
-| Horneados | `horneados` | Cada horneado sacará insumos y sumará producto. Guarda el costo de ese día. |
+| Recetas | `recetas`, `receta_ingredientes` | Cada receta hace un producto, con su mismo nombre, y dice cuántas unidades rinde. |
+| Horneados | `horneados` | Cada horneado saca insumos y suma producto. Guarda el costo de los insumos al anotarlo. |
 | Ventas | `clientes`, `ventas`, `venta_lineas`, `pagos` | Lo que deben es el total de la venta menos sus pagos. |
 | Compras | `compras`, `compra_lineas` | Cada compra suma insumos y actualiza su costo. |
 
@@ -68,7 +74,11 @@ aceptado no se ve ni se cambia nada.
 - El costo de un insumo es el promedio de lo que queda guardado: cada compra se mezcla con el stock que había ese día. Si tienes 10 kg a $1.000 y compras 10 kg a $1.400, queda en $1.200 por kg.
 - Lo que ya tenías antes de usar la app toma el costo de la primera compra. Lo recibido gratis no cambia el costo.
 - El costo es lo que se pagó en total, con IVA.
-- Una salida no puede ser mayor que el stock que muestra la app; si hay más, se corrige con un conteo.
+- Lo que se hornea se cuenta y se vende por unidad.
+- El costo de una receta son solo sus insumos, sin gas, luz ni trabajo.
+- Cambiar una receta no altera los horneados ya anotados. Una receta con horneados no se puede borrar.
+- Un horneado se puede guardar aunque no alcancen los insumos, porque el pan ya se hizo. La app avisa y el insumo queda bajo cero hasta anotar la compra que falta.
+- Una salida anotada a mano no puede ser mayor que el stock que muestra la app; si hay más, se corrige con un conteo.
 - La unidad de un insumo no se puede cambiar después de crearlo.
 - Todas las personas aceptadas pueden ver y cambiar todo, y aceptar a otras.
 - La app necesita internet para guardar.

@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { escribirCantidad, leerCantidad } from './componentes/CampoCantidad'
 import { leerNumero, leerPesos, mostrarCantidad, mostrarCosto, mostrarPesos } from './formato'
 
 test.each([
@@ -35,4 +36,16 @@ test('muestra cantidades y costos como se dicen', () => {
   expect(mostrarCosto(12.5, 'un')).toBe('$12,5 por unidad')
   expect(mostrarCosto(0, 'g')).toBe('Sin costo')
   expect(mostrarPesos(1250000)).toBe('$1.250.000')
+})
+
+test.each([
+  [5000, 'g', '5', 'kg'],
+  [1250.5, 'g', '1,2505', 'kg'],
+  [750, 'g', '750', 'g'],
+  [0.5, 'g', '0,0005', 'kg'],
+  [2, 'un', '2', 'unidades'],
+] as const)('editar %s %s no cambia la cantidad', (cantidad, unidad, texto, medida) => {
+  const escrita = escribirCantidad(cantidad, unidad)
+  expect(escrita).toEqual({ texto, medida })
+  expect(leerCantidad(escrita, unidad)).toBe(cantidad)
 })
