@@ -30,7 +30,7 @@ La base de datos ya está creada en Supabase. Faltan tres cosas:
 
 La primera persona que toque **Continuar con Google** queda registrada y dentro, así
 que entra tú primero apenas publiques la app. Las siguientes se registran igual, pero
-no ven nada hasta que alguien de adentro las acepte en **Inicio > Personas con acceso**. Ahí mismo se
+no ven nada hasta que alguien de adentro las acepte en **Inicio > Tu cuenta > Personas con acceso**. Ahí mismo se
 puede quitar a alguien.
 
 ## Instalarla en Android

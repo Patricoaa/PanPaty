@@ -1,7 +1,6 @@
 // Trazos en una cuadrícula de 24 x 24, igual que los íconos de las áreas.
 const TRAZOS = {
   volver: 'M19 12H5M11 6l-6 6 6 6',
-  inicio: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
   listo: 'M5 12.5l4.5 4.5L19 7.5',
   alerta: 'M12 4l9 16H3zM12 10v4M12 17h.01',
   mas: 'M12 5v14M5 12h14',
