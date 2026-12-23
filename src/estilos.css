@@ -231,6 +231,7 @@ button.enlace.peligro {
 /* Marco. En el celular: marca y título forman un solo letrero amarillo arriba, y
    el menú queda fijo abajo, al alcance del pulgar. */
 .app {
+  position: relative;
   min-height: 100dvh;
   padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
 }
@@ -238,7 +239,6 @@ button.enlace.peligro {
 .marca {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   min-height: calc(3.25rem + env(safe-area-inset-top));
   padding: env(safe-area-inset-top) var(--margen) 0;
   background: var(--amarillo);
@@ -246,11 +246,18 @@ button.enlace.peligro {
   font: 900 1.6rem / 1 var(--cartel);
 }
 
-.marca .cuenta {
-  min-height: var(--toque);
-  margin-top: 0.5rem;
-  padding: 0 0.875rem;
-  font: 700 1rem / 1 Andika, sans-serif;
+/* Va sobre el letrero amarillo, también en los formularios. */
+.cuenta {
+  position: absolute;
+  top: calc(0.25rem + env(safe-area-inset-top));
+  right: var(--margen);
+  width: var(--toque);
+  padding: 0;
+}
+
+.cuenta .dibujo {
+  width: 1.75rem;
+  height: 1.75rem;
 }
 
 .menu {
@@ -859,7 +866,6 @@ dialog {
   background: var(--fondo);
   border: var(--trazo) solid var(--azul);
   color: var(--texto);
-  /* Puede abrirse desde la marca, que tiene otra letra. */
   font: 400 1rem / 1.45 Andika, sans-serif;
   text-indent: 0;
 }
@@ -891,14 +897,13 @@ dialog > p {
   }
 
   .formulario main > .volver {
-    padding-top: calc(0.5rem + env(safe-area-inset-top));
+    padding-top: calc(0.25rem + env(safe-area-inset-top));
   }
 }
 
 /* Computador y tablet: el menú pasa a la izquierda. */
 @media (min-width: 48rem) {
   .app {
-    position: relative;
     display: grid;
     grid-template: auto 1fr / 14rem 1fr;
     padding-bottom: 0;
@@ -915,12 +920,14 @@ dialog > p {
     text-indent: 1.25rem;
   }
 
-  .marca .cuenta {
-    position: absolute;
+  .cuenta {
     top: 1rem;
     right: 2.5rem;
-    margin: 0;
-    text-indent: 0;
+  }
+
+  /* Deja libre el lugar de la cuenta. */
+  .app main > h1 {
+    padding-right: 7rem;
   }
 
   .menu {
