@@ -1,6 +1,10 @@
 import { HashRouter, Navigate, NavLink, Route, Routes } from 'react-router'
 import { areas } from './areas'
+import { Compras } from './pantallas/Compras'
+import { DetalleInsumo } from './pantallas/DetalleInsumo'
 import { Entrar } from './pantallas/Entrar'
+import { Inventario } from './pantallas/Inventario'
+import { NuevaCompra } from './pantallas/NuevaCompra'
 import { PantallaArea } from './pantallas/PantallaArea'
 import { Pendiente } from './pantallas/Pendiente'
 import { Personas } from './pantallas/Personas'
@@ -43,9 +47,20 @@ export function App() {
 
         <main>
           <Routes>
-            {areas.map((area) => (
-              <Route key={area.ruta} path={area.ruta} element={<PantallaArea area={area} />} />
-            ))}
+            <Route path="/inventario" element={<Inventario />} />
+            <Route path="/inventario/:id" element={<DetalleInsumo />} />
+            <Route path="/compras" element={<Compras />} />
+            <Route path="/compras/nueva" element={<NuevaCompra />} />
+            {areas.map(
+              ({ ruta, nombre, provisoria }) =>
+                provisoria && (
+                  <Route
+                    key={ruta}
+                    path={ruta}
+                    element={<PantallaArea nombre={nombre} area={provisoria} />}
+                  />
+                ),
+            )}
             <Route path="/personas" element={<Personas miCorreo={sesion.user.email} />} />
             <Route path="*" element={<Navigate to={areas[0].ruta} replace />} />
           </Routes>

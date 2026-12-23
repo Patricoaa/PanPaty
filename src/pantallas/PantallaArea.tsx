@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
-import type { Area } from '../areas'
+import type { Provisoria } from '../areas'
 import { supabase } from '../supabase'
 
 /** Pantalla provisoria. Cada área la reemplazará por la suya al construirse. */
-export function PantallaArea({ area }: { area: Area }) {
+export function PantallaArea({ nombre, area }: { nombre: string; area: Provisoria }) {
   return (
     <>
-      <title>{`${area.nombre} | PanPaty`}</title>
-      <h1>{area.nombre}</h1>
+      <title>{`${nombre} | PanPaty`}</title>
+      <h1>{nombre}</h1>
       <p className="descripcion">{area.descripcion}</p>
 
       <section className="pendiente">
@@ -26,7 +26,7 @@ export function PantallaArea({ area }: { area: Area }) {
 }
 
 /** Muestra cuántos registros hay, y de paso si la base de datos responde. */
-function Contador({ area }: { area: Area }) {
+function Contador({ area }: { area: Provisoria }) {
   const [texto, setTexto] = useState('')
 
   useEffect(() => {
