@@ -273,3 +273,141 @@ test('quien no es miembro no ve el stock ni registra compras', async () => {
     await expect(como('anon', '', sql)).rejects.toThrow(/permission denied/)
   }
 })
+
+// ---------- Recetas y horneados (con datos de ejemplo) ----------
+
+type Ingrediente = [insumo: string, cantidad: number]
+
+async function guardarReceta(
+  nombre: string,
+  rendimiento: number,
+  ingredientes: Ingrediente[],
+  id: string = crypto.randomUUID(),
+) {
+  const json = JSON.stringify(ingredientes.map(([insumo_id, cantidad]) => ({ insumo_id, cantidad })))
+  await miembro(`select guardar_receta('${id}', '${nombre}', 200, ${rendimiento}, '', '${json}')`)
+  return id
+}
+
+async function hornear(receta: string, tandas: number, unidades: number, id: string = crypto.randomUUID()) {
+  await miembro(
+    `select registrar_horneado('${id}', '2026-12-10', '${receta}', ${tandas}, ${unidades})`,
+  )
+  return id
+}
+
+async function listas(producto: string) {
+  const [fila] = await miembro(`select stock from productos_con_stock where nombre = '${producto}'`)
+  return fila && Number(fila.stock)
+}
+
+const costoDe = async (horneado: string) =>
+  (await miembro(`select costo_total from horneados where id = '${horneado}'`))[0].costo_total
+
+test('un horneado descuenta los insumos, suma las unidades y guarda su costo', async () => {
+  const harina = await crearInsumo('Harina (ejemplo)')
+  const manteca = await crearInsumo('Manteca (ejemplo)')
+  await comprar('2026-12-01', [harina, 25000, 25000], [manteca, 2000, 6000])
+  const receta = await guardarReceta('Pan amasado (ejemplo)', 60, [[harina, 5000], [manteca, 750]])
+
+  // Dos tandas y media: salieron 148 en vez de 150.
+  const horneado = await hornear(receta, 2.5, 148)
+  expect(await ver(harina)).toEqual({ stock: 12500, costo: 1 })
+  expect(await ver(manteca)).toEqual({ stock: 125, costo: 3 })
+  expect(await listas('Pan amasado (ejemplo)')).toBe(148)
+  expect(await costoDe(horneado)).toBe(18125)
+
+  // Ni una compra más cara ni un cambio en la receta alteran lo ya horneado.
+  await comprar('2026-12-11', [harina, 12500, 37500])
+  await guardarReceta('Pan amasado (ejemplo)', 50, [[harina, 4000]], receta)
+  expect(await costoDe(horneado)).toBe(18125)
+  expect((await ver(harina)).stock).toBe(25000)
+  expect(await listas('Pan amasado (ejemplo)')).toBe(148)
+
+  await miembro(`delete from horneados where id = '${horneado}'`)
+  expect((await ver(harina)).stock).toBe(37500)
+  expect((await ver(manteca)).stock).toBe(2000)
+  expect(await listas('Pan amasado (ejemplo)')).toBe(0)
+})
+
+test('reintentar el mismo horneado no lo duplica', async () => {
+  const insumo = await crearInsumo('Harina A')
+  const receta = await guardarReceta('Pan A', 10, [[insumo, 100]])
+  const id = await hornear(receta, 1, 10)
+  await expect(hornear(receta, 1, 10, id)).rejects.toMatchObject({ code: '23505' })
+  expect((await ver(insumo)).stock).toBe(-100)
+  expect(await listas('Pan A')).toBe(10)
+})
+
+test('una tanda perdida gasta los insumos y no suma unidades', async () => {
+  const insumo = await crearInsumo('Harina B')
+  const receta = await guardarReceta('Pan B', 10, [[insumo, 100]])
+  await hornear(receta, 1, 0)
+  expect((await ver(insumo)).stock).toBe(-100)
+  expect(await listas('Pan B')).toBe(0)
+})
+
+test('un horneado con un error no guarda nada', async () => {
+  const insumo = await crearInsumo('Harina C')
+  const receta = await guardarReceta('Pan C', 10, [[insumo, 100]])
+  await expect(hornear(receta, 0, 10)).rejects.toThrow()
+  await expect(hornear(receta, 1, -1)).rejects.toThrow()
+  await expect(hornear(crypto.randomUUID(), 1, 10)).rejects.toThrow('no existe')
+  expect((await ver(insumo)).stock).toBe(0)
+})
+
+test('editar una receta cambia todo o nada, y reintentar no la duplica', async () => {
+  const uno = await crearInsumo('Harina D')
+  const dos = await crearInsumo('Agua D')
+  const id = await guardarReceta('Pan D', 10, [[uno, 100]])
+  await guardarReceta('Pan D', 10, [[uno, 100]], id)
+  await expect(guardarReceta('Pan E', 5, [[dos, 1], [dos, 2]], id)).rejects.toThrow()
+  await expect(guardarReceta('Pan E', 5, [], id)).rejects.toThrow('no tiene insumos')
+  const leer = () =>
+    miembro(`select p.nombre, r.rendimiento::int, i.insumo_id, i.cantidad::int
+      from recetas r join productos p on p.id = r.producto_id
+      join receta_ingredientes i on i.receta_id = r.id where r.id = '${id}'`)
+  expect(await leer()).toEqual([{ nombre: 'Pan D', rendimiento: 10, insumo_id: uno, cantidad: 100 }])
+
+  await guardarReceta('Pan E', 5, [[dos, 7]], id)
+  expect(await leer()).toEqual([{ nombre: 'Pan E', rendimiento: 5, insumo_id: dos, cantidad: 7 }])
+})
+
+test('no hay dos recetas con el mismo nombre', async () => {
+  const insumo = await crearInsumo('Harina F')
+  await guardarReceta('Pan F', 10, [[insumo, 100]])
+  await expect(guardarReceta('pan f', 10, [[insumo, 100]])).rejects.toMatchObject({ code: '23505' })
+  const otra = await guardarReceta('Pan F2', 10, [[insumo, 100]])
+  await expect(guardarReceta('PAN F', 10, [[insumo, 100]], otra)).rejects.toMatchObject({
+    code: '23505',
+  })
+})
+
+test('solo se borra una receta que nunca se horneó', async () => {
+  const insumo = await crearInsumo('Harina G')
+  const receta = await guardarReceta('Pan G', 10, [[insumo, 100]])
+  const horneado = await hornear(receta, 1, 10)
+  await expect(miembro(`select borrar_receta('${receta}')`)).rejects.toMatchObject({ code: '23503' })
+  await miembro(`delete from horneados where id = '${horneado}'`)
+  await miembro(`select borrar_receta('${receta}')`)
+  expect(await listas('Pan G')).toBeUndefined()
+})
+
+test('quien no es miembro no usa recetas ni horneados', async () => {
+  const insumo = await crearInsumo('Harina H')
+  const receta = await guardarReceta('Pan H', 10, [[insumo, 100]])
+  const json = JSON.stringify([{ insumo_id: insumo, cantidad: 1 }])
+  const nueva = `select guardar_receta('${crypto.randomUUID()}', 'Intruso', 1, 1, '', '${json}')`
+  const horneado = `select registrar_horneado('${crypto.randomUUID()}', now(), '${receta}', 1, 1)`
+  const borrar = `select borrar_receta('${receta}')`
+
+  expect(await como('authenticated', EXTRANO, 'select * from productos_con_stock')).toEqual([])
+  await expect(como('authenticated', EXTRANO, nueva)).rejects.toThrow(/row-level security/)
+  await expect(como('authenticated', EXTRANO, horneado)).rejects.toThrow('no existe')
+  await como('authenticated', EXTRANO, borrar)
+  expect(await listas('Pan H')).toBe(0)
+
+  for (const sql of ['select * from productos_con_stock', nueva, horneado, borrar]) {
+    await expect(como('anon', '', sql)).rejects.toThrow(/permission denied/)
+  }
+})

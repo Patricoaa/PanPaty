@@ -6,7 +6,9 @@ import {
   cantidadVacia,
   leerCantidad,
 } from '../componentes/CampoCantidad'
+import { ElegirInsumo } from '../componentes/ElegirInsumo'
 import { FormInsumo } from '../componentes/FormInsumo'
+import { conHoraActual, hoy } from '../fecha'
 import { leerPesos, mostrarCantidad, mostrarCosto, mostrarPesos, type Unidad } from '../formato'
 import { supabase } from '../supabase'
 import { type Insumo, useInsumos } from '../useInsumos'
@@ -18,25 +20,12 @@ interface Linea {
   pagado: string
 }
 
-const NUEVO = 'nuevo'
-
 const lineaVacia = (): Linea => ({
   clave: crypto.randomUUID(),
   insumoId: '',
   cantidad: cantidadVacia('g'),
   pagado: '',
 })
-
-/** Fecha de hoy en este aparato, como "2026-12-23". */
-const hoy = () => new Date().toLocaleDateString('sv-SE')
-
-/** La hora actual en el día elegido, para ordenar bien las compras de un mismo día. */
-function conHoraActual(dia: string) {
-  const [anio, mes, numero] = dia.split('-').map(Number)
-  const fecha = new Date()
-  fecha.setFullYear(anio, mes - 1, numero)
-  return fecha.toISOString()
-}
 
 export function NuevaCompra() {
   const { insumos, error: errorInsumos, cargar } = useInsumos()
@@ -57,7 +46,6 @@ export function NuevaCompra() {
   }
 
   function elegir(clave: string, insumoId: string) {
-    if (insumoId === NUEVO) return setCreandoPara(clave)
     ponerInsumo(clave, insumoId, insumos?.find((i) => i.id === insumoId)?.unidad ?? 'g')
   }
 
@@ -114,23 +102,13 @@ export function NuevaCompra() {
           return (
             <fieldset key={linea.clave}>
               <legend>Insumo {i + 1}</legend>
-              <label>
-                Qué compraste
-                <select
-                  value={linea.insumoId}
-                  onChange={(e) => elegir(linea.clave, e.target.value)}
-                >
-                  <option value="" disabled>
-                    Elige un insumo
-                  </option>
-                  {insumos?.map(({ id, nombre }) => (
-                    <option key={id} value={id}>
-                      {nombre}
-                    </option>
-                  ))}
-                  <option value={NUEVO}>+ Nuevo insumo</option>
-                </select>
-              </label>
+              <ElegirInsumo
+                etiqueta="Qué compraste"
+                insumos={insumos}
+                valor={linea.insumoId}
+                elegir={(insumoId) => elegir(linea.clave, insumoId)}
+                crear={() => setCreandoPara(linea.clave)}
+              />
               <CampoCantidad
                 etiqueta="Cantidad en total"
                 unidad={insumo?.unidad ?? 'g'}
