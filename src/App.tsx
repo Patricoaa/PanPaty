@@ -64,10 +64,8 @@ function Marco({ miCorreo }: { miCorreo?: string }) {
 
   return (
     <div className={esFormulario ? 'app formulario' : 'app'}>
-      <header className="marca">
-        PanPaty
-        {pathname === '/inicio' && <Cuenta correo={miCorreo} />}
-      </header>
+      <header className="marca">PanPaty</header>
+      <Cuenta correo={miCorreo} />
 
       <nav className="menu" aria-label="Menú principal">
         {areas.map((area) => (

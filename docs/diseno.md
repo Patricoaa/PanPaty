@@ -70,5 +70,8 @@ tenedor, está en `src/componentes/Panes.tsx`.
 Botones: el normal es la acción principal, y conviene que haya uno por pantalla.
 `secundario` es para el resto, `peligro` para borrar y `enlace` para lo menos usado.
 
+El ícono de persona, arriba a la derecha, abre “Tu cuenta” desde cualquier pantalla. Es el
+único dibujo sin nombre a la vista: los demás van siempre con su palabra.
+
 En el celular, los formularios esconden el menú de abajo. Así hay más espacio y no se
 pierde lo escrito por un toque sin querer.
