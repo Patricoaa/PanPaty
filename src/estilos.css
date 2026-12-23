@@ -1,25 +1,28 @@
 /* El porqué de estas decisiones está en docs/diseno.md. */
 :root {
-  /* Color. Verde es para actuar; dorado marca dónde estás y qué elegiste. */
-  --fondo: #f3f5f0;
+  /* Color, como un cartel pintado: tres tarros de pintura sobre muro blanco.
+     Azul es para actuar; amarillo marca dónde estás y qué elegiste. */
+  --fondo: #ffffff;
   --superficie: #ffffff;
-  --texto: #17211b;
-  --texto-suave: #45514a;
-  --linea: #d3dad1;
-  --borde: #5f6d65;
-  --verde: #1f5a41;
-  --verde-claro: #eaf3ed;
-  --dorado: #f2c14e;
-  --dorado-claro: #fdf1d0;
-  --rojo: #8f1f14;
-  --rojo-claro: #fbe9e6;
-  --aviso: #703a00;
+  --texto: #0e1f45;
+  --texto-suave: #3d4b69;
+  --linea: #15397f;
+  --borde: #15397f;
+  --azul: #15397f;
+  --celeste: #e4edfa;
+  --amarillo: #ffc81e;
+  --naranja: #e8552b;
+  --rojo: #97141a;
+  --rojo-claro: #fdeae8;
+  --verde: #0b5a37;
+  --aviso: #8a2a06;
 
   /* Tamaño. 1rem son 19 px, o más si el aparato tiene la letra agrandada. */
   --letra-chica: 0.875rem;
-  --letra-titulo: 1.625rem;
-  --letra-seccion: 1.25rem;
-  --letra-cifra: 2.25rem;
+  --letra-titulo: 2.75rem;
+  --letra-seccion: 1.75rem;
+  --letra-boton: 1.4rem;
+  --letra-cifra: 3.75rem;
   /* Alto mínimo de todo lo que se toca: 57 px. */
   --toque: 3rem;
 
@@ -29,8 +32,8 @@
   --grupo: 1.5rem;
   --margen: 1rem;
 
-  --redondo: 0.625rem;
-  --redondo-grande: 1rem;
+  --trazo: 0.1875rem;
+  --cartel: 'Londrina Solid', Andika, sans-serif;
 
   font-family: Andika, system-ui, sans-serif;
   font-size: 118.75%;
@@ -60,14 +63,19 @@ p {
 }
 
 h1 {
+  color: var(--azul);
+  font-family: var(--cartel);
   font-size: var(--letra-titulo);
-  line-height: 1.2;
+  font-weight: 900;
+  line-height: 1;
   overflow-wrap: anywhere;
 }
 
 h2 {
+  font-family: var(--cartel);
   font-size: var(--letra-seccion);
-  line-height: 1.25;
+  font-weight: 900;
+  line-height: 1.1;
 }
 
 main > h2 {
@@ -106,23 +114,43 @@ main > h1 + p:not(.descripcion) + .boton {
 }
 
 .stock {
-  margin-top: var(--junto);
+  margin-top: var(--separado);
+  font-family: var(--cartel);
   font-size: var(--letra-cifra);
-  font-weight: 700;
-  line-height: 1.2;
+  font-weight: 900;
+  line-height: 1;
 }
 
-.icono,
-.menu svg,
-.tareas svg {
+.icono {
   flex-shrink: 0;
   width: 1.5rem;
   height: 1.5rem;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  stroke-width: 2.5;
+}
+
+/* Siluetas de las áreas. --hueco debe ser el color que tienen detrás. */
+.dibujo {
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  fill: currentColor;
+}
+
+.dibujo .linea {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
+
+.dibujo .hueco {
+  fill: var(--hueco);
+}
+
+.dibujo .hueco.linea {
+  fill: none;
+  stroke: var(--hueco);
 }
 
 /* Botones. Los que son enlaces a otra pantalla usan .boton. */
@@ -134,13 +162,11 @@ button,
   gap: var(--junto);
   min-height: var(--toque);
   padding: 0.5rem 1.25rem;
-  background: var(--verde);
-  border: 0.125rem solid var(--verde);
-  border-radius: var(--redondo);
+  background: var(--azul);
+  border: var(--trazo) solid var(--azul);
   color: #fff;
-  font: inherit;
-  font-weight: 700;
-  line-height: 1.2;
+  font: 900 var(--letra-boton) / 1.1 var(--cartel);
+  letter-spacing: 0.01em;
   text-align: center;
   text-decoration: none;
   cursor: pointer;
@@ -159,7 +185,7 @@ button:disabled {
 
 .secundario {
   background: var(--superficie);
-  color: var(--verde);
+  color: var(--azul);
 }
 
 .peligro {
@@ -174,7 +200,8 @@ button.enlace {
   padding: 0 0.5rem;
   background: none;
   border-color: transparent;
-  color: var(--verde);
+  color: var(--azul);
+  font: inherit;
   font-weight: 700;
   text-align: left;
   text-decoration: underline;
@@ -196,30 +223,26 @@ button.enlace.peligro {
   align-items: center;
   gap: var(--junto);
   min-height: var(--toque);
-  color: var(--verde);
+  color: var(--azul);
   font-weight: 700;
   text-underline-offset: 0.2em;
 }
 
-.volver {
-  margin-top: -0.75rem;
-}
-
-/* Marco. En el celular: marca arriba y menú fijo abajo, al alcance del pulgar. */
+/* Marco. En el celular: marca y título forman un solo letrero amarillo arriba, y
+   el menú queda fijo abajo, al alcance del pulgar. */
 .app {
   min-height: 100dvh;
-  padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
 }
 
 .marca {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: calc(0.25rem + env(safe-area-inset-top)) var(--margen) 0.25rem;
-  background: var(--verde);
-  color: #fff;
-  font-size: 1.25rem;
-  font-weight: 700;
+  padding: calc(0.25rem + env(safe-area-inset-top)) var(--margen) 0;
+  background: var(--amarillo);
+  color: var(--azul);
+  font: 900 1.6rem / 1 var(--cartel);
 }
 
 .marca a {
@@ -229,19 +252,9 @@ button.enlace.peligro {
   min-height: var(--toque);
   margin-right: -0.75rem;
   padding: 0 0.75rem;
-  border-radius: var(--redondo);
-  color: #fff;
-  font-size: 1rem;
+  color: var(--azul);
+  font: 700 1rem / 1 Andika, sans-serif;
   text-decoration: none;
-}
-
-.marca a.active {
-  background: var(--dorado);
-  color: var(--texto);
-}
-
-.marca :focus-visible {
-  outline-color: #fff;
 }
 
 .menu {
@@ -251,73 +264,186 @@ button.enlace.peligro {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   padding-bottom: env(safe-area-inset-bottom);
-  background: var(--superficie);
-  border-top: 0.125rem solid var(--linea);
+  background: var(--azul);
 }
 
 .menu a {
+  --hueco: var(--azul);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.125rem;
-  min-height: 4.25rem;
-  color: var(--texto);
+  gap: 0.25rem;
+  min-height: 4.75rem;
+  color: #fff;
   /* Lo más grande que cabe: "Horneados" mide casi un quinto de la pantalla. */
-  font-size: clamp(0.65rem, 3.65vw, 1rem);
+  font-size: clamp(0.65rem, 3.5vw, 1rem);
   font-weight: 700;
+  line-height: 1.2;
   text-decoration: none;
 }
 
-.menu svg {
-  width: 3.25rem;
-  height: 1.875rem;
-  padding: 0.125rem 0;
-  border-radius: 1rem;
-}
-
-.menu a.active svg {
-  background: var(--dorado);
+.menu a.active {
+  --hueco: var(--amarillo);
+  background: var(--amarillo);
+  color: var(--texto);
 }
 
 .menu a:focus-visible {
-  outline-offset: -0.1875rem;
+  outline-color: #fff;
+  outline-offset: -0.375rem;
+}
+
+.menu a.active:focus-visible {
+  outline-color: var(--texto);
 }
 
 main {
-  max-width: 38rem;
-  padding: 1.5rem var(--margen) 2.5rem;
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--margen) 2.5rem;
+}
+
+/* El letrero de cada pantalla. El aviso de "guardado" va justo debajo. */
+main > .volver,
+main > h1 {
+  order: -2;
+  margin-inline: calc(-1 * var(--margen));
+  padding-inline: var(--margen);
+  background: var(--amarillo);
+}
+
+main > .volver {
+  order: -3;
+}
+
+main > h1 {
+  padding-block: 0.25rem 1rem;
+}
+
+main > [role='status']:first-child {
+  order: -1;
+}
+
+main > h1 + p {
+  margin-top: var(--separado);
+}
+
+main > h1 + .ir {
+  margin-top: var(--junto);
+}
+
+/* Entrar: toda la pantalla es el letrero. */
+body:has(.entrar) {
+  background: var(--amarillo);
 }
 
 .entrar {
-  display: grid;
   gap: var(--separado);
+  justify-content: center;
   max-width: 24rem;
+  min-height: 100dvh;
   margin: 0 auto;
-  padding-top: 12dvh;
 }
 
-/* Inicio */
-.tareas {
-  display: grid;
-  gap: 0.75rem;
-  margin: var(--separado) 0 0;
+.entrar > h1 {
+  order: 0;
+  margin: 0;
+  padding: 0;
+  background: none;
+  font-size: var(--letra-cifra);
+}
+
+.entrar .panes {
+  order: -1;
+  width: 14rem;
+}
+
+/* Inicio: el cartel de la puerta, con el pan que hay de verdad. */
+.cartel {
+  position: relative;
+  margin-inline: calc(-1 * var(--margen));
+  padding: 0.25rem var(--margen) 1.25rem;
+  overflow: hidden;
+  background: var(--amarillo);
+}
+
+.cartel h1 {
+  font-size: min(29vw, 10rem);
+  line-height: 1;
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+  /* Sombra de letrero pintado: primero la luz, después el color. */
+  text-shadow:
+    0.02em 0.02em 0 var(--amarillo),
+    0.05em 0.05em 0 var(--naranja);
+}
+
+.cartel .agotado {
+  font-size: min(20.5vw, 10rem);
+}
+
+.cartel p {
+  margin-top: var(--junto);
+  font-weight: 700;
+}
+
+.cartel ul {
+  margin: 0.75rem 0 0;
   padding: 0;
   list-style: none;
 }
 
-.tareas a {
+.cartel li {
   display: flex;
-  align-items: center;
-  gap: var(--separado);
-  min-height: 4.75rem;
-  padding: 0.75rem;
-  background: var(--verde);
-  border-radius: var(--redondo-grande);
-  color: #fff;
-  font-size: var(--letra-seccion);
+  align-items: baseline;
+  gap: var(--junto);
+  max-width: 58%;
   font-weight: 700;
   line-height: 1.2;
+}
+
+.cartel li strong {
+  color: var(--azul);
+  font: 900 2.75rem / 1.05 var(--cartel);
+}
+
+.panes {
+  display: block;
+}
+
+.cartel .panes {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 1rem;
+  width: 38%;
+  max-width: 11rem;
+}
+
+.tareas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--junto);
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tareas li:first-child {
+  grid-column: 1 / -1;
+}
+
+.tareas a {
+  --hueco: var(--azul);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.75rem;
+  height: 100%;
+  padding: 0.875rem;
+  background: var(--azul);
+  color: #fff;
+  line-height: 1.15;
   text-decoration: none;
 }
 
@@ -325,13 +451,33 @@ main {
   filter: brightness(0.88);
 }
 
-.tareas svg {
+.tareas strong {
+  display: block;
+  font: 900 clamp(1.75rem, 11vw, 2.25rem) / 1 var(--cartel);
+}
+
+.tareas .dibujo {
   width: 3.25rem;
   height: 3.25rem;
-  padding: 0.625rem;
-  background: var(--dorado);
-  border-radius: var(--redondo);
-  color: var(--texto);
+  color: var(--amarillo);
+}
+
+.tareas li:first-child a {
+  flex-direction: row-reverse;
+  align-items: center;
+}
+
+.tareas li:first-child strong {
+  font-size: min(3.75rem, 17vw);
+}
+
+.tareas li:first-child .dibujo {
+  width: 5.5rem;
+  height: 5.5rem;
+}
+
+.pendientes .cifra {
+  font-size: 2.25rem;
 }
 
 /* Mensajes */
@@ -339,8 +485,7 @@ main {
   display: flex;
   gap: 0.75rem;
   padding: 0.75rem;
-  border: 0.125rem solid;
-  border-radius: var(--redondo);
+  border: var(--trazo) solid;
   font-weight: 700;
 }
 
@@ -366,25 +511,28 @@ main > [role='status'] > .mensaje {
   color: var(--rojo);
 }
 
+main > [role='status'] > .mensaje.hecho {
+  margin-inline: calc(-1 * var(--margen));
+  padding-inline: var(--margen);
+}
+
 .mensaje.hecho {
-  background: var(--verde-claro);
-  color: var(--verde);
+  background: var(--verde);
+  border: 0;
+  color: #fff;
 }
 
 /* Cómo entendió la app lo escrito */
 .resultado {
   padding: 0.75rem;
-  background: var(--dorado-claro);
-  border-radius: var(--redondo);
+  background: var(--celeste);
 }
 
 /* Listas */
 .lista {
   margin: var(--separado) 0 0;
   padding: 0;
-  background: var(--superficie);
-  border: 0.0625rem solid var(--linea);
-  border-radius: var(--redondo-grande);
+  border-block: var(--trazo) solid var(--linea);
   list-style: none;
 }
 
@@ -393,7 +541,7 @@ main > [role='status'] > .mensaje {
 }
 
 .lista > li + li {
-  border-top: 0.0625rem solid var(--linea);
+  border-top: 0.125rem solid var(--linea);
 }
 
 .fila {
@@ -402,7 +550,7 @@ main > [role='status'] > .mensaje {
   justify-content: space-between;
   gap: 0.75rem;
   min-height: 4rem;
-  padding: 0.75rem var(--separado);
+  padding: 0.75rem 0;
   color: inherit;
   text-decoration: none;
 }
@@ -420,6 +568,11 @@ main > [role='status'] > .mensaje {
   font-weight: 400;
 }
 
+.cifra small {
+  letter-spacing: 0;
+  font-family: Andika, sans-serif;
+}
+
 .fila small.aviso {
   color: var(--aviso);
   font-weight: 700;
@@ -432,15 +585,15 @@ a.fila::after {
   width: 0.625rem;
   height: 0.625rem;
   margin-right: 0.125rem;
-  border: solid var(--verde);
+  border: solid var(--azul);
   border-width: 0.1875rem 0.1875rem 0 0;
   transform: rotate(45deg);
 }
 
 .cifra {
   max-width: 50%;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  font: 900 1.6rem / 1.1 var(--cartel);
+  letter-spacing: 0.02em;
   text-align: right;
 }
 
@@ -451,7 +604,7 @@ a.fila::after {
   justify-content: space-between;
   gap: 0 var(--separado);
   margin-top: -0.5rem;
-  padding: 0 var(--separado) 0.25rem;
+  padding-bottom: 0.25rem;
 }
 
 .en-fila .enlace {
@@ -459,12 +612,12 @@ a.fila::after {
 }
 
 .lista li > button.enlace {
-  margin: -0.5rem 0 0.25rem 0.5rem;
+  margin: -0.5rem 0 0.25rem -0.5rem;
 }
 
 .compra ul {
   margin: -0.25rem 0 0.75rem;
-  padding: 0 var(--separado);
+  padding: 0;
   list-style: none;
 }
 
@@ -478,7 +631,7 @@ a.fila::after {
   display: grid;
   gap: 0.75rem;
   padding: var(--separado) 0;
-  border-top: 0.0625rem solid var(--linea);
+  border-top: 0.125rem solid var(--linea);
 }
 
 .personas span {
@@ -499,20 +652,27 @@ form {
   margin-top: var(--separado);
 }
 
+/* La primera franja sigue al letrero, sin blanco entre medio. */
+form:has(> fieldset:first-child:not(.opciones)) {
+  margin-top: 0;
+}
+
 fieldset {
   display: grid;
   gap: var(--grupo);
   min-width: 0;
-  margin: 0;
-  padding: 0.75rem var(--separado) var(--separado);
-  background: var(--superficie);
-  border: 0.0625rem solid var(--linea);
-  border-radius: var(--redondo-grande);
+  margin: 0 calc(-1 * var(--margen));
+  padding: var(--separado) var(--margen);
+  background: var(--celeste);
+  border: 0;
 }
 
+/* Flota para que el título quede dentro de la franja, no sobre su borde. */
 legend {
-  padding: 0 0.375rem;
-  font-weight: 700;
+  float: left;
+  width: 100%;
+  padding: 0;
+  font: 900 var(--letra-seccion) / 1.1 var(--cartel);
 }
 
 label {
@@ -540,7 +700,6 @@ textarea {
   padding: 0 0.75rem;
   background: var(--superficie);
   border: 0.125rem solid var(--borde);
-  border-radius: var(--redondo);
   color: inherit;
   font: inherit;
   font-weight: 400;
@@ -555,15 +714,14 @@ textarea {
   display: flex;
   flex-wrap: wrap;
   gap: var(--junto);
+  margin: 0;
   padding: 0;
   background: none;
   border: 0;
 }
 
 .opciones legend {
-  margin-bottom: 0.375rem;
-  padding: 0;
-  font-weight: 700;
+  font: 700 1rem / 1.45 Andika, sans-serif;
 }
 
 .opciones label {
@@ -575,14 +733,13 @@ textarea {
   padding: 0.375rem 0.75rem;
   background: var(--superficie);
   border: 0.125rem solid var(--borde);
-  border-radius: var(--redondo);
   font-weight: 400;
   line-height: 1.2;
   cursor: pointer;
 }
 
 .opciones label:has(:checked) {
-  background: var(--dorado);
+  background: var(--amarillo);
   border-color: var(--texto);
   font-weight: 700;
 }
@@ -659,26 +816,38 @@ textarea {
 
 .total {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  padding: 0.75rem 0;
-  border-block: 0.125rem solid var(--texto);
-  font-size: var(--letra-seccion);
+  padding: 0.5rem 0.875rem;
+  background: var(--amarillo);
+  font: 400 var(--letra-seccion) / 1.1 var(--cartel);
+}
+
+.total strong {
+  color: var(--azul);
+  font-size: 3rem;
+  font-weight: 900;
 }
 
 /* Ventanas */
 dialog {
   width: min(28rem, calc(100vw - 1.5rem));
   max-height: calc(100dvh - 1.5rem);
-  padding: 1.25rem var(--separado);
+  padding: 0 var(--margen) 1.25rem;
   background: var(--fondo);
-  border: 0;
-  border-radius: var(--redondo-grande);
+  border: var(--trazo) solid var(--azul);
   color: inherit;
 }
 
 dialog::backdrop {
-  background: rgb(23 33 27 / 0.65);
+  background: rgb(14 31 69 / 0.75);
+}
+
+dialog h2 {
+  margin-inline: calc(-1 * var(--margen));
+  padding: 0.875rem var(--margen);
+  background: var(--amarillo);
+  color: var(--azul);
 }
 
 dialog > p {
@@ -686,23 +855,18 @@ dialog > p {
 }
 
 @media (max-width: 47.99rem) {
-  main > .boton,
-  main > button {
-    display: flex;
-    width: 100%;
-  }
-
   .formulario {
     padding-bottom: 0;
   }
 
+  /* Al llenar un formulario solo queda "Volver", para no salir sin querer. */
   .formulario .menu,
-  .formulario .marca a {
+  .formulario .marca {
     display: none;
   }
 
-  .formulario .marca {
-    min-height: 3.5rem;
+  .formulario main > .volver {
+    padding-top: calc(0.5rem + env(safe-area-inset-top));
   }
 }
 
@@ -718,16 +882,33 @@ dialog > p {
     flex-direction: column;
     align-items: stretch;
     gap: var(--junto);
-    padding: 1.25rem 0.75rem 0.25rem;
-    font-size: 1.5rem;
-    text-indent: 0.75rem;
+    padding: 1.25rem 0 0;
+    background: var(--azul);
+    color: #fff;
+    font-size: 2.25rem;
+    text-indent: 1.25rem;
   }
 
   .marca a {
     gap: 0.75rem;
     margin: 0;
-    font-weight: 700;
+    padding: 0 1.25rem;
+    color: #fff;
     text-indent: 0;
+  }
+
+  .marca .icono {
+    width: 2rem;
+  }
+
+  .marca a.active {
+    background: var(--amarillo);
+    color: var(--texto);
+  }
+
+  .marca :focus-visible {
+    outline-color: #fff;
+    outline-offset: -0.375rem;
   }
 
   .menu {
@@ -735,50 +916,66 @@ dialog > p {
     grid-area: 2 / 1;
     grid-template-columns: 1fr;
     align-content: start;
-    gap: 0.25rem;
-    padding: 0 0.75rem;
-    background: var(--verde);
-    border: 0;
   }
 
   .menu a {
     flex-direction: row;
     justify-content: start;
     gap: 0.75rem;
-    min-height: var(--toque);
-    padding: 0 0.75rem;
-    border-radius: var(--redondo);
-    color: #fff;
+    min-height: 3.5rem;
+    padding: 0 1.25rem;
     font-size: 1rem;
   }
 
-  .menu svg {
-    width: 1.5rem;
-    height: 1.5rem;
-    padding: 0;
-  }
-
-  .menu a:hover {
-    background: rgb(255 255 255 / 0.14);
-  }
-
-  .menu a.active {
-    background: var(--dorado);
-    color: var(--texto);
-  }
-
-  .menu a.active svg {
-    background: none;
-  }
-
-  .menu a:focus-visible {
-    outline-color: #fff;
-  }
-
   .app main {
+    --margen: 2.5rem;
     grid-area: 1 / 2 / 3;
+    min-width: 0;
+  }
+
+  /* El amarillo llega al borde; lo demás no pasa de un ancho cómodo de leer. */
+  .app main > :not(h1, .volver, .cartel, dialog) {
     width: 100%;
-    padding: 2.5rem;
+    max-width: 38rem;
+  }
+
+  .app fieldset:not(.opciones),
+  .app main > [role='status'] > .mensaje.hecho {
+    margin-inline: 0;
+    padding-inline: var(--separado);
+  }
+
+  main > .volver {
+    padding-top: 1rem;
+  }
+
+  main > h1 {
+    padding-top: 1rem;
+  }
+
+  .volver + h1 {
+    padding-top: 0;
+  }
+
+  .cartel {
+    padding-block: 1.5rem 2rem;
+  }
+
+  .cartel .panes {
+    right: 2.5rem;
+    bottom: 1.5rem;
+    width: 34%;
+    max-width: 20rem;
+  }
+
+  .cartel li {
+    max-width: 60%;
+  }
+
+  .app main > .boton,
+  .app main > button {
+    align-self: start;
+    width: auto;
   }
 
   main .acciones {
