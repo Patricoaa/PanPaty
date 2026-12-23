@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import {
   CampoCantidad,
   type Cantidad,
@@ -7,11 +7,16 @@ import {
   escribirCantidad,
   leerCantidad,
 } from '../componentes/CampoCantidad'
+import { CampoNumero } from '../componentes/CampoNumero'
+import { CampoPesos } from '../componentes/CampoPesos'
+import { Confirmar } from '../componentes/Confirmar'
 import { CostoReceta } from '../componentes/CostoReceta'
 import { ElegirInsumo } from '../componentes/ElegirInsumo'
 import { FormInsumo } from '../componentes/FormInsumo'
-import { Ventana } from '../componentes/Ventana'
-import { escribirNumero, leerNumero, leerPesos, type Unidad } from '../formato'
+import { Icono } from '../componentes/Icono'
+import { Cargando, ErrorCarga, MensajeError, useAvisar } from '../componentes/Mensajes'
+import { Volver } from '../componentes/Volver'
+import { escribirNumero, escribirPesos, leerNumero, leerPesos, type Unidad } from '../formato'
 import { supabase } from '../supabase'
 import { type Insumo, useInsumos } from '../useInsumos'
 import { type Ingrediente, type Receta, useRecetas } from '../useRecetas'
@@ -40,14 +45,13 @@ export function EditarReceta() {
   return (
     <>
       <title>{`${titulo} | PanPaty`}</title>
-      <Link to="/recetas" className="volver">
-        Volver a recetas
-      </Link>
+      <Volver a="/recetas">Volver a recetas</Volver>
       <h1>{titulo}</h1>
       {(error || errorInsumos) && (
-        <p role="alert">No se pudo cargar la receta. Revisa tu conexión y recarga.</p>
+        <ErrorCarga>No se pudo cargar la receta.</ErrorCarga>
       )}
-      {recetas && !receta && !esNueva && <p role="alert">Esta receta ya no existe.</p>}
+      {!(recetas && insumos) && !error && !errorInsumos && <Cargando />}
+      {recetas && !receta && !esNueva && <MensajeError>Esta receta ya no existe.</MensajeError>}
       {insumos && (esNueva || receta) && (
         <Formulario receta={receta} insumos={insumos} recargarInsumos={cargar} />
       )}
@@ -62,12 +66,12 @@ interface Props {
 }
 
 function Formulario({ receta, insumos, recargarInsumos }: Props) {
-  const navegar = useNavigate()
+  const avisar = useAvisar()
   // Se mantiene al reintentar, para que la receta no quede dos veces.
   const [id] = useState(() => receta?.id ?? crypto.randomUUID())
   const [nombre, setNombre] = useState(receta?.productos.nombre ?? '')
   const [rendimiento, setRendimiento] = useState(receta ? escribirNumero(receta.rendimiento) : '')
-  const [precio, setPrecio] = useState(() => String(receta?.productos.precio_venta || ''))
+  const [precio, setPrecio] = useState(() => receta?.productos.precio_venta ? escribirPesos(receta.productos.precio_venta) : '')
   const [notas, setNotas] = useState(receta?.notas ?? '')
   const [lineas, setLineas] = useState<Linea[]>(
     () =>
@@ -130,41 +134,37 @@ function Formulario({ receta, insumos, recargarInsumos }: Props) {
       p_ingredientes: ingredientes,
     })
     setGuardando(false)
-    if (!error) return navegar('/recetas', { replace: true })
+    if (!error) return avisar('Receta guardada.', '/recetas')
     setError(
       error.code === '23505'
-        ? 'Ya hay una receta con ese nombre.'
-        : 'No se pudo guardar la receta. Revisa tu conexión e intenta de nuevo.',
+        ? 'Ya hay una receta con ese nombre. Usa otro.'
+        : 'No se pudo guardar la receta. Revisa si tienes internet e intenta de nuevo.',
     )
   }
 
   async function borrar() {
     setBorrando(false)
     const { error } = await supabase.rpc('borrar_receta', { p_id: id })
-    if (!error) return navegar('/recetas', { replace: true })
+    if (!error) return avisar('Receta borrada.', '/recetas')
     setError(
       error.code === '23503'
         ? 'No se puede borrar porque ya tiene horneados anotados.'
-        : 'No se pudo borrar. Revisa tu conexión e intenta de nuevo.',
+        : 'No se pudo borrar. Revisa si tienes internet e intenta de nuevo.',
     )
   }
 
   return (
     <>
-      <form onSubmit={guardar}>
+      <form onSubmit={guardar} onChange={() => setError('')}>
         <label>
-          Qué haces con esta receta
+          Nombre de lo que haces
           <input value={nombre} onChange={(e) => setNombre(e.target.value)} />
         </label>
-        <label>
-          Cuántas unidades salen de una tanda
-          <input
-            inputMode="decimal"
-            autoComplete="off"
-            value={rendimiento}
-            onChange={(e) => setRendimiento(e.target.value)}
-          />
-        </label>
+        <CampoNumero
+          etiqueta="Cuántas unidades salen de una tanda"
+          valor={rendimiento}
+          cambiar={setRendimiento}
+        />
 
         {lineas.map((linea, i) => (
           <fieldset key={linea.clave}>
@@ -185,7 +185,7 @@ function Formulario({ receta, insumos, recargarInsumos }: Props) {
             {lineas.length > 1 && (
               <button
                 type="button"
-                className="enlace"
+                className="enlace peligro"
                 onClick={() => setLineas(lineas.filter((l) => l !== linea))}
               >
                 Quitar insumo {i + 1}
@@ -198,18 +198,15 @@ function Formulario({ receta, insumos, recargarInsumos }: Props) {
           className="secundario"
           onClick={() => setLineas([...lineas, lineaVacia()])}
         >
+          <Icono nombre="mas" />
           Agregar otro insumo
         </button>
 
-        <label>
-          Precio de venta por unidad, en $ (opcional)
-          <input
-            inputMode="numeric"
-            autoComplete="off"
-            value={precio}
-            onChange={(e) => setPrecio(e.target.value)}
-          />
-        </label>
+        <CampoPesos
+          etiqueta="A cuánto vendes cada unidad (opcional)"
+          valor={precio}
+          cambiar={setPrecio}
+        />
         <label>
           Notas (opcional)
           <textarea rows={3} value={notas} onChange={(e) => setNotas(e.target.value)} />
@@ -223,10 +220,11 @@ function Formulario({ receta, insumos, recargarInsumos }: Props) {
             precio={precioVenta ?? 0}
           />
         )}
-        {error && <p role="alert">{error}</p>}
+        {error && <MensajeError>{error}</MensajeError>}
         <button disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar receta'}</button>
         {receta && (
-          <button type="button" className="enlace" onClick={() => setBorrando(true)}>
+          <button type="button" className="enlace peligro" onClick={() => setBorrando(true)}>
+            <Icono nombre="borrar" />
             Borrar receta
           </button>
         )}
@@ -245,15 +243,12 @@ function Formulario({ receta, insumos, recargarInsumos }: Props) {
       )}
 
       {borrando && (
-        <Ventana titulo="¿Borrar esta receta?" cerrar={() => setBorrando(false)}>
-          <p>No se puede deshacer.</p>
-          <div className="acciones">
-            <button onClick={borrar}>Borrar receta</button>
-            <button className="secundario" onClick={() => setBorrando(false)}>
-              Cancelar
-            </button>
-          </div>
-        </Ventana>
+        <Confirmar
+          titulo="¿Borrar esta receta?"
+          accion="borrar la receta"
+          confirmar={borrar}
+          cerrar={() => setBorrando(false)}
+        >No se puede deshacer.</Confirmar>
       )}
     </>
   )

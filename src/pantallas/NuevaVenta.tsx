@@ -1,9 +1,16 @@
 import { type FormEvent, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
+import { CampoFecha } from '../componentes/CampoFecha'
+import { CampoNumero } from '../componentes/CampoNumero'
+import { CampoPesos } from '../componentes/CampoPesos'
+import { Elegir, Opciones } from '../componentes/Elegir'
 import { ElegirMedio } from '../componentes/ElegirMedio'
 import { FormCliente } from '../componentes/FormCliente'
+import { Icono } from '../componentes/Icono'
+import { Cargando, ErrorCarga, MensajeError, useAvisar } from '../componentes/Mensajes'
+import { Volver } from '../componentes/Volver'
 import { conHoraActual, hoy } from '../fecha'
-import { leerNumero, leerPesos, mostrarCantidad, mostrarPesos } from '../formato'
+import { escribirPesos, leerNumero, leerPesos, mostrarCantidad, mostrarPesos } from '../formato'
 import { supabase } from '../supabase'
 import { useClientes } from '../useClientes'
 import { type Producto, useProductos } from '../useProductos'
@@ -19,14 +26,18 @@ interface Linea {
 
 type Pago = 'todo' | 'parte' | 'nada'
 
-const NUEVO = 'nuevo'
+const PAGOS = [
+  ['todo', 'Sí, pagó todo'],
+  ['parte', 'Pagó una parte'],
+  ['nada', 'No, queda debiendo'],
+] as const
 
 const lineaVacia = (): Linea => ({ clave: crypto.randomUUID(), productoId: '', cantidad: '' })
 
 export function NuevaVenta() {
   const { productos, error: errorProductos } = useProductos()
   const { clientes, error: errorClientes, cargar: cargarClientes } = useClientes()
-  const navegar = useNavigate()
+  const avisar = useAvisar()
   // Se mantiene al reintentar, para que la venta no quede dos veces.
   const [id] = useState(() => crypto.randomUUID())
   const [lineas, setLineas] = useState(() => [lineaVacia()])
@@ -43,7 +54,7 @@ export function NuevaVenta() {
     // Con un solo producto no hay nada que elegir.
     const producto =
       productos?.length === 1 ? productos[0] : productos?.find((p) => p.id === linea.productoId)
-    const textoPrecio = linea.precio ?? (producto?.precio_venta ? String(producto.precio_venta) : '')
+    const textoPrecio = linea.precio ?? (producto?.precio_venta ? escribirPesos(producto.precio_venta) : '')
     return {
       linea,
       producto,
@@ -67,7 +78,7 @@ export function NuevaVenta() {
     evento.preventDefault()
     const listas = []
     for (const { producto, cantidad, precio } of leidas) {
-      if (!producto) return setError('Elige el producto en cada línea.')
+      if (!producto) return setError('Elige qué vendiste.')
       if (!cantidad || !Number.isInteger(cantidad)) {
         return setError(`Escribe cuántas unidades vendiste de ${producto.nombre}, sin decimales.`)
       }
@@ -80,7 +91,7 @@ export function NuevaVenta() {
       return setError('Escribe cuánto pagó, en pesos y sin decimales.')
     }
     if (pagado === null || (pago === 'parte' && pagado >= total)) {
-      return setError(`Lo que pagó debe ser menos que el total. Si pagó todo, elige “Pagó todo”.`)
+      return setError(`Lo que pagó debe ser menos que el total. Si pagó todo, elige “Sí, pagó todo”.`)
     }
     if (pago !== 'todo' && !clienteId) return setError('Elige quién queda debiendo.')
     if (!fecha || fecha > hoy()) return setError('Elige una fecha que no sea futura.')
@@ -97,22 +108,19 @@ export function NuevaVenta() {
     })
     setGuardando(false)
     // 23505: un intento anterior sí se guardó, aunque no llegó la respuesta.
-    if (!error || error.code === '23505') navegar('/ventas', { replace: true })
-    else setError('No se pudo guardar la venta. Revisa tu conexión e intenta de nuevo.')
+    if (!error || error.code === '23505') avisar('Venta guardada.', '/ventas')
+    else setError('No se pudo guardar la venta. Revisa si tienes internet e intenta de nuevo.')
   }
 
   return (
     <>
       <title>Anotar venta | PanPaty</title>
-      <Link to="/ventas" className="volver">
-        Volver a ventas
-      </Link>
+      <Volver a="/ventas">Volver a ventas</Volver>
       <h1>Anotar venta</h1>
       {(errorProductos || errorClientes) && (
-        <p role="alert">
-          No se pudieron cargar los productos y clientes. Revisa tu conexión y recarga.
-        </p>
+        <ErrorCarga>No se pudieron cargar los productos y clientes.</ErrorCarga>
       )}
+      {!(productos && clientes) && !errorProductos && !errorClientes && <Cargando />}
       {productos?.length === 0 && (
         <>
           <p>Primero crea la receta de lo que vendes.</p>
@@ -123,59 +131,40 @@ export function NuevaVenta() {
       )}
 
       {productos && productos.length > 0 && clientes && (
-        <form onSubmit={guardar}>
+        <form onSubmit={guardar} onChange={() => setError('')}>
           {leidas.map(({ linea, producto, textoPrecio }, i) => (
             <fieldset key={linea.clave}>
               <legend>Producto {i + 1}</legend>
-              <label>
-                Qué vendiste
-                <select
-                  value={producto?.id ?? ''}
-                  onChange={(e) =>
-                    // El precio escrito era del producto anterior.
-                    cambiar(linea.clave, { productoId: e.target.value, precio: undefined })
-                  }
-                >
-                  <option value="" disabled>
-                    Elige un producto
-                  </option>
-                  {productos.map(({ id, nombre }) => (
-                    <option key={id} value={id}>
-                      {nombre}
-                    </option>
-                  ))}
-                </select>
+              <Elegir
+                etiqueta="Qué vendiste"
+                opciones={productos.map(({ id, nombre }) => [id, nombre] as const)}
+                valor={producto?.id ?? ''}
+                elegir={(productoId) =>
+                  // El precio escrito era del producto anterior.
+                  cambiar(linea.clave, { productoId, precio: undefined })
+                }
+              />
+              <CampoNumero
+                etiqueta="Cuántas unidades"
+                valor={linea.cantidad}
+                cambiar={(cantidad) => cambiar(linea.clave, { cantidad })}
+              >
                 {producto && (
                   <small className={vendidas(producto) > producto.stock ? 'aviso' : undefined}>
                     {vendidas(producto) > producto.stock && 'No alcanza. '}Según la app hay{' '}
                     {mostrarCantidad(producto.stock, 'un')}
                   </small>
                 )}
-              </label>
-              <div className="par">
-                <label>
-                  Unidades
-                  <input
-                    inputMode="numeric"
-                    autoComplete="off"
-                    value={linea.cantidad}
-                    onChange={(e) => cambiar(linea.clave, { cantidad: e.target.value })}
-                  />
-                </label>
-                <label>
-                  Precio c/u ($)
-                  <input
-                    inputMode="numeric"
-                    autoComplete="off"
-                    value={textoPrecio}
-                    onChange={(e) => cambiar(linea.clave, { precio: e.target.value })}
-                  />
-                </label>
-              </div>
+              </CampoNumero>
+              <CampoPesos
+                etiqueta="Precio de cada unidad"
+                valor={textoPrecio}
+                cambiar={(precio) => cambiar(linea.clave, { precio })}
+              />
               {lineas.length > 1 && (
                 <button
                   type="button"
-                  className="enlace"
+                  className="enlace peligro"
                   onClick={() => setLineas(lineas.filter((l) => l !== linea))}
                 >
                   Quitar producto {i + 1}
@@ -189,6 +178,7 @@ export function NuevaVenta() {
               className="secundario"
               onClick={() => setLineas([...lineas, lineaVacia()])}
             >
+              <Icono nombre="mas" />
               Agregar otro producto
             </button>
           )}
@@ -197,61 +187,43 @@ export function NuevaVenta() {
             Total <strong>{mostrarPesos(total)}</strong>
           </p>
 
-          <label>
-            Pago
-            <select value={pago} onChange={(e) => setPago(e.target.value as Pago)}>
-              <option value="todo">Pagó todo</option>
-              <option value="parte">Pagó una parte</option>
-              <option value="nada">Queda debiendo todo</option>
-            </select>
-          </label>
+          <Opciones etiqueta="¿Te pagó?" opciones={PAGOS} valor={pago} elegir={setPago} />
           {pago === 'parte' && (
-            <label>
-              Cuánto pagó ($)
-              <input
-                inputMode="numeric"
-                autoComplete="off"
-                value={abono}
-                onChange={(e) => setAbono(e.target.value)}
-              />
+            <CampoPesos etiqueta="Cuánto pagó" valor={abono} cambiar={setAbono}>
               {pagado !== null && pagado < total && (
                 <small>Quedará debiendo {mostrarPesos(total - pagado)}</small>
               )}
-            </label>
+            </CampoPesos>
           )}
           {pago !== 'nada' && <ElegirMedio valor={medio} elegir={setMedio} />}
-          <label>
-            {pago === 'todo' ? 'Cliente (opcional)' : 'Quién queda debiendo'}
-            <select
-              value={clienteId}
-              onChange={(e) =>
-                e.target.value === NUEVO ? setCreandoCliente(true) : setClienteId(e.target.value)
-              }
-            >
-              <option value="">{pago === 'todo' ? 'Sin cliente' : 'Elige un cliente'}</option>
-              {clientes.map(({ id, nombre, deuda }) => (
-                <option key={id} value={id}>
-                  {nombre}
-                  {deuda > 0 && ` (debe ${mostrarPesos(deuda)})`}
-                </option>
-              ))}
-              <option value={NUEVO}>+ Nuevo cliente</option>
-            </select>
-          </label>
-          <label>
-            Fecha
-            <input type="date" max={hoy()} value={fecha} onChange={(e) => setFecha(e.target.value)} />
-          </label>
+          <div className="con-crear">
+            <label>
+              {pago === 'todo' ? 'Cliente (opcional)' : 'Quién queda debiendo'}
+              <select value={clienteId} onChange={(e) => setClienteId(e.target.value)}>
+                <option value="">{pago === 'todo' ? 'Sin cliente' : 'Toca para elegir'}</option>
+                {clientes.map(({ id, nombre, deuda }) => (
+                  <option key={id} value={id}>
+                    {nombre}
+                    {deuda > 0 && ` (debe ${mostrarPesos(deuda)})`}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="button" className="enlace" onClick={() => setCreandoCliente(true)}>
+              Agregar cliente nuevo
+            </button>
+          </div>
+          <CampoFecha valor={fecha} cambiar={setFecha} />
 
           {falta && (
-            <p>
+            <p className="resultado">
               Puedes guardar igual, y el producto quedará bajo cero hasta que anotes el horneado que
               falta.
             </p>
           )}
-          {error && <p role="alert">{error}</p>}
+          {error && <MensajeError>{error}</MensajeError>}
           <button disabled={guardando}>
-            {guardando ? 'Guardando…' : falta ? 'Guardar de todos modos' : 'Guardar venta'}
+            {guardando ? 'Guardando…' : falta ? 'Guardar igual' : 'Guardar venta'}
           </button>
         </form>
       )}

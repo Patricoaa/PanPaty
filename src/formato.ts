@@ -1,3 +1,5 @@
+import { ayer, hoy } from './fecha'
+
 /** Unidad en que se guarda un insumo. */
 export type Unidad = 'g' | 'ml' | 'un'
 
@@ -34,6 +36,9 @@ export function leerNumero(texto: string): number | null {
 /** Un número para poner en un campo, de modo que `leerNumero` lo lea igual. */
 export const escribirNumero = (valor: number) => String(valor).replace('.', ',')
 
+/** Un monto para poner en un campo, con puntos: "18.000". */
+export const escribirPesos = (valor: number) => numero(valor, 0)
+
 /** Lee pesos enteros: "18000", "18.000" o "$ 18.000". */
 export function leerPesos(texto: string): number | null {
   const valor = leerNumero(texto.replace('$', ''))
@@ -60,10 +65,19 @@ export function mostrarCosto(costoUnitario: number, unidad: Unidad): string {
   return `$${numero(valor, valor < 100 ? 1 : 0)} por ${nombre}`
 }
 
+/** "23 de diciembre", con el año solo si no es el actual. */
 export function mostrarFecha(fecha: string): string {
-  return new Date(fecha).toLocaleDateString('es-CL', {
+  const dia = new Date(fecha)
+  const esteAnio = dia.getFullYear() === new Date().getFullYear()
+  return dia.toLocaleDateString('es-CL', {
     day: 'numeric',
-    month: 'short',
-    year: 'numeric',
+    month: 'long',
+    year: esteAnio ? undefined : 'numeric',
   })
+}
+
+/** Para listas: "Hoy", "Ayer" o la fecha. */
+export function mostrarDia(fecha: string): string {
+  const dia = new Date(fecha).toLocaleDateString('sv-SE')
+  return dia === hoy() ? 'Hoy' : dia === ayer() ? 'Ayer' : mostrarFecha(fecha)
 }

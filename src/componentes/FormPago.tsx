@@ -1,10 +1,14 @@
 import { type FormEvent, useState } from 'react'
 import { conHoraActual, hoy } from '../fecha'
-import { leerPesos, mostrarPesos } from '../formato'
+import { escribirPesos, leerPesos, mostrarPesos } from '../formato'
 import { supabase } from '../supabase'
 import type { Cliente } from '../useClientes'
 import type { Medio } from '../ventas'
+import { CampoFecha } from './CampoFecha'
+import { CampoPesos } from './CampoPesos'
+import { BotonesVentana } from './Confirmar'
 import { ElegirMedio } from './ElegirMedio'
+import { MensajeError } from './Mensajes'
 import { Ventana } from './Ventana'
 
 interface Props {
@@ -16,7 +20,7 @@ interface Props {
 export function FormPago({ cliente, cerrar, alGuardar }: Props) {
   // Se mantiene al reintentar, para que el pago no quede dos veces.
   const [id] = useState(() => crypto.randomUUID())
-  const [monto, setMonto] = useState(String(cliente.deuda))
+  const [monto, setMonto] = useState(() => escribirPesos(cliente.deuda))
   const [medio, setMedio] = useState<Medio>('efectivo')
   const [fecha, setFecha] = useState(hoy)
   const [error, setError] = useState('')
@@ -44,40 +48,24 @@ export function FormPago({ cliente, cerrar, alGuardar }: Props) {
     if (!error) return alGuardar()
     setError(
       error.code === 'PT409'
-        ? 'La deuda cambió y ahora es menor que ese pago. Cierra esta ventana y recarga.'
-        : 'No se pudo guardar el pago. Revisa tu conexión e intenta de nuevo.',
+        ? 'La deuda cambió y ahora es menor que ese pago. Toca Cancelar y abre de nuevo al cliente.'
+        : 'No se pudo guardar el pago. Revisa si tienes internet e intenta de nuevo.',
     )
   }
 
   return (
     <Ventana titulo={`Pago de ${cliente.nombre}`} cerrar={cerrar}>
-      <form onSubmit={guardar}>
-        <label>
-          Cuánto pagó ($)
-          <input
-            inputMode="numeric"
-            autoComplete="off"
-            value={monto}
-            onChange={(e) => setMonto(e.target.value)}
-          />
-        </label>
+      <form onSubmit={guardar} onChange={() => setError('')}>
+        <CampoPesos etiqueta="Cuánto pagó" valor={monto} cambiar={setMonto} />
         <ElegirMedio valor={medio} elegir={setMedio} />
-        <label>
-          Fecha
-          <input type="date" max={hoy()} value={fecha} onChange={(e) => setFecha(e.target.value)} />
-        </label>
+        <CampoFecha valor={fecha} cambiar={setFecha} />
         {pesos !== null && queda >= 0 && (
           <p className="resultado">
             {queda === 0 ? 'Queda sin deuda.' : `Quedará debiendo ${mostrarPesos(queda)}.`}
           </p>
         )}
-        {error && <p role="alert">{error}</p>}
-        <div className="acciones">
-          <button disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar pago'}</button>
-          <button type="button" className="secundario" onClick={cerrar}>
-            Cancelar
-          </button>
-        </div>
+        {error && <MensajeError>{error}</MensajeError>}
+        <BotonesVentana guardando={guardando} texto="Guardar pago" cerrar={cerrar} />
       </form>
     </Ventana>
   )

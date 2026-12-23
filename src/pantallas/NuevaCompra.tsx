@@ -1,13 +1,17 @@
 import { type FormEvent, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
 import {
   CampoCantidad,
   type Cantidad,
   cantidadVacia,
   leerCantidad,
 } from '../componentes/CampoCantidad'
+import { CampoFecha } from '../componentes/CampoFecha'
+import { CampoPesos } from '../componentes/CampoPesos'
 import { ElegirInsumo } from '../componentes/ElegirInsumo'
 import { FormInsumo } from '../componentes/FormInsumo'
+import { Icono } from '../componentes/Icono'
+import { ErrorCarga, MensajeError, useAvisar } from '../componentes/Mensajes'
+import { Volver } from '../componentes/Volver'
 import { conHoraActual, hoy } from '../fecha'
 import { leerPesos, mostrarCantidad, mostrarCosto, mostrarPesos, type Unidad } from '../formato'
 import { supabase } from '../supabase'
@@ -29,7 +33,7 @@ const lineaVacia = (): Linea => ({
 
 export function NuevaCompra() {
   const { insumos, error: errorInsumos, cargar } = useInsumos()
-  const navegar = useNavigate()
+  const avisar = useAvisar()
   // Se mantiene al reintentar, para que la compra no quede dos veces.
   const [id] = useState(() => crypto.randomUUID())
   const [fecha, setFecha] = useState(hoy)
@@ -60,7 +64,7 @@ export function NuevaCompra() {
     const listas = []
     for (const linea of lineas) {
       const insumo = insumos?.find((i) => i.id === linea.insumoId)
-      if (!insumo) return setError('Elige el insumo en cada línea.')
+      if (!insumo) return setError('Elige qué compraste.')
       const cantidad = leerCantidad(linea.cantidad, insumo.unidad)
       if (!cantidad) return setError(`Escribe cuánto compraste de ${insumo.nombre}.`)
       const costo_total = leerPesos(linea.pagado)
@@ -81,22 +85,20 @@ export function NuevaCompra() {
     })
     setGuardando(false)
     // 23505: un intento anterior sí se guardó, aunque no llegó la respuesta.
-    if (!error || error.code === '23505') navegar('/compras', { replace: true })
-    else setError('No se pudo guardar la compra. Revisa tu conexión e intenta de nuevo.')
+    if (!error || error.code === '23505') avisar('Compra guardada. Ya se sumó al inventario.', '/compras')
+    else setError('No se pudo guardar la compra. Revisa si tienes internet e intenta de nuevo.')
   }
 
   return (
     <>
       <title>Anotar compra | PanPaty</title>
-      <Link to="/compras" className="volver">
-        Volver a compras
-      </Link>
+      <Volver a="/compras">Volver a compras</Volver>
       <h1>Anotar compra</h1>
       {errorInsumos && (
-        <p role="alert">No se pudieron cargar los insumos. Revisa tu conexión y recarga.</p>
+        <ErrorCarga>No se pudieron cargar los insumos.</ErrorCarga>
       )}
 
-      <form onSubmit={guardar}>
+      <form onSubmit={guardar} onChange={() => setError('')}>
         {lineas.map((linea, i) => {
           const insumo = insumos?.find(({ id }) => id === linea.insumoId)
           return (
@@ -110,25 +112,21 @@ export function NuevaCompra() {
                 crear={() => setCreandoPara(linea.clave)}
               />
               <CampoCantidad
-                etiqueta="Cantidad en total"
+                etiqueta="Cuánto compraste en total"
                 unidad={insumo?.unidad ?? 'g'}
                 valor={linea.cantidad}
                 cambiar={(cantidad) => cambiar(linea.clave, { cantidad })}
               />
-              <label>
-                Cuánto pagaste por todo ($)
-                <input
-                  inputMode="numeric"
-                  autoComplete="off"
-                  value={linea.pagado}
-                  onChange={(e) => cambiar(linea.clave, { pagado: e.target.value })}
-                />
-              </label>
+              <CampoPesos
+                etiqueta="Cuánto pagaste por todo"
+                valor={linea.pagado}
+                cambiar={(pagado) => cambiar(linea.clave, { pagado })}
+              />
               {insumo && <Resultado insumo={insumo} linea={linea} />}
               {lineas.length > 1 && (
                 <button
                   type="button"
-                  className="enlace"
+                  className="enlace peligro"
                   onClick={() => setLineas(lineas.filter((l) => l !== linea))}
                 >
                   Quitar insumo {i + 1}
@@ -142,22 +140,20 @@ export function NuevaCompra() {
           className="secundario"
           onClick={() => setLineas([...lineas, lineaVacia()])}
         >
+          <Icono nombre="mas" />
           Agregar otro insumo
         </button>
 
+        <CampoFecha valor={fecha} cambiar={setFecha} />
         <label>
-          Fecha
-          <input type="date" max={hoy()} value={fecha} onChange={(e) => setFecha(e.target.value)} />
-        </label>
-        <label>
-          Proveedor (opcional)
+          Dónde compraste (opcional)
           <input value={proveedor} onChange={(e) => setProveedor(e.target.value)} />
         </label>
 
         <p className="total">
           Total <strong>{mostrarPesos(total)}</strong>
         </p>
-        {error && <p role="alert">{error}</p>}
+        {error && <MensajeError>{error}</MensajeError>}
         <button disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar compra'}</button>
       </form>
 

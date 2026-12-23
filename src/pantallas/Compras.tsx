@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { Ventana } from '../componentes/Ventana'
-import { mostrarCantidad, mostrarFecha, mostrarPesos, type Unidad } from '../formato'
+import { Confirmar } from '../componentes/Confirmar'
+import { Icono } from '../componentes/Icono'
+import { Cargando, ErrorCarga, MensajeError, useAvisar } from '../componentes/Mensajes'
+import { mostrarCantidad, mostrarDia, mostrarFecha, mostrarPesos, type Unidad } from '../formato'
 import { supabase } from '../supabase'
 
 interface Compra {
@@ -23,6 +25,8 @@ export function Compras() {
   const [compras, setCompras] = useState<Compra[]>()
   const [porBorrar, setPorBorrar] = useState<Compra>()
   const [error, setError] = useState('')
+  const [errorCarga, setErrorCarga] = useState(false)
+  const avisar = useAvisar()
 
   const cargar = useCallback(async () => {
     const { data, error } = await supabase
@@ -31,7 +35,7 @@ export function Compras() {
       .order('fecha', { ascending: false })
       .limit(ULTIMAS)
       .overrideTypes<Compra[], { merge: false }>()
-    if (error) setError('No se pudieron cargar las compras. Revisa tu conexión y recarga.')
+    if (error) setErrorCarga(true)
     else setCompras(data)
   }, [])
 
@@ -43,28 +47,33 @@ export function Compras() {
     setPorBorrar(undefined)
     setError('')
     const { error } = await supabase.from('compras').delete().eq('id', id)
-    if (error) setError('No se pudo borrar la compra. Revisa tu conexión e intenta de nuevo.')
-    else await cargar()
+    if (error) setError('No se pudo borrar la compra. Revisa si tienes internet e intenta de nuevo.')
+    else {
+      await cargar()
+      avisar('Compra borrada.')
+    }
   }
 
   return (
     <>
       <title>Compras | PanPaty</title>
       <h1>Compras</h1>
-      <p className="descripcion">Cada compra suma al inventario y actualiza el costo.</p>
-      {error && <p role="alert">{error}</p>}
+      <p className="descripcion">Lo que compras se suma solo al inventario.</p>
+      {errorCarga && <ErrorCarga>No se pudieron cargar las compras.</ErrorCarga>}
+      {error && <MensajeError>{error}</MensajeError>}
       <Link to="/compras/nueva" className="boton">
         Anotar compra
       </Link>
 
+      {!compras && !errorCarga && <Cargando />}
       {compras?.length === 0 && <p className="vacio">Aún no hay compras anotadas.</p>}
       <ul className="lista">
         {compras?.map((compra) => (
           <li key={compra.id} className="compra">
             <div className="fila">
               <span>
-                {compra.proveedor ?? 'Sin proveedor'}
-                <small>{mostrarFecha(compra.fecha)}</small>
+                {mostrarDia(compra.fecha)}
+                {compra.proveedor && <small>{compra.proveedor}</small>}
               </span>
               <span className="cifra">{mostrarPesos(compra.total)}</span>
             </div>
@@ -76,7 +85,12 @@ export function Compras() {
                 </li>
               ))}
             </ul>
-            <button className="enlace" onClick={() => setPorBorrar(compra)}>
+            <button
+                className="enlace peligro"
+                aria-label={`Borrar compra de ${mostrarPesos(compra.total)}`}
+                onClick={() => setPorBorrar(compra)}
+              >
+                <Icono nombre="borrar" />
               Borrar
             </button>
           </li>
@@ -85,18 +99,15 @@ export function Compras() {
       {compras?.length === ULTIMAS && <p className="vacio">Se muestran las últimas {ULTIMAS}.</p>}
 
       {porBorrar && (
-        <Ventana titulo="¿Borrar esta compra?" cerrar={() => setPorBorrar(undefined)}>
-          <p>
+        <Confirmar
+          titulo="¿Borrar esta compra?"
+          accion="borrar la compra"
+          confirmar={() => borrar(porBorrar.id)}
+          cerrar={() => setPorBorrar(undefined)}
+        >
             Es la de {mostrarPesos(porBorrar.total)} del {mostrarFecha(porBorrar.fecha)}. Se
             descontará del inventario y se recalculará el costo. No se puede deshacer.
-          </p>
-          <div className="acciones">
-            <button onClick={() => borrar(porBorrar.id)}>Borrar compra</button>
-            <button className="secundario" onClick={() => setPorBorrar(undefined)}>
-              Cancelar
-            </button>
-          </div>
-        </Ventana>
+          </Confirmar>
       )}
     </>
   )

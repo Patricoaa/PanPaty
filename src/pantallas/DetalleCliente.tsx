@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
+import { Confirmar } from '../componentes/Confirmar'
 import { FormPago } from '../componentes/FormPago'
-import { Ventana } from '../componentes/Ventana'
-import { mostrarFecha, mostrarPesos } from '../formato'
+import { Icono } from '../componentes/Icono'
+import { Cargando, ErrorCarga, MensajeError, useAvisar } from '../componentes/Mensajes'
+import { Volver } from '../componentes/Volver'
+import { mostrarDia, mostrarFecha, mostrarPesos } from '../formato'
 import { supabase } from '../supabase'
 import { useClientes } from '../useClientes'
 import { juntarPagos, type LineaVenta, type Medio, medios, resumirLineas, saldoDe } from '../ventas'
@@ -29,6 +32,8 @@ export function DetalleCliente() {
   const [pagando, setPagando] = useState(false)
   const [porBorrar, setPorBorrar] = useState<Pago>()
   const [error, setError] = useState('')
+  const [errorCarga, setErrorCarga] = useState(false)
+  const avisar = useAvisar()
 
   const cliente = clientes?.find((c) => c.id === id)
   const pendientes = ventas?.filter((venta) => saldoDe(venta) > 0) ?? []
@@ -43,7 +48,7 @@ export function DetalleCliente() {
       .eq('cliente_id', id)
       .order('fecha')
       .overrideTypes<Venta[], { merge: false }>()
-    if (error) setError('No se pudieron cargar sus ventas. Revisa tu conexión y recarga.')
+    if (error) setErrorCarga(true)
     else setVentas(data)
   }, [id])
 
@@ -57,32 +62,32 @@ export function DetalleCliente() {
     setPorBorrar(undefined)
     setError('')
     const { error } = await supabase.from('pagos').delete().eq('abono_id', abonoId)
-    if (error) setError('No se pudo borrar el pago. Revisa tu conexión e intenta de nuevo.')
-    else await recargar()
+    if (error) setError('No se pudo borrar el pago. Revisa si tienes internet e intenta de nuevo.')
+    else {
+      await recargar()
+      avisar('Pago borrado.')
+    }
   }
 
   return (
     <>
       <title>{`${cliente?.nombre ?? 'Cliente'} | PanPaty`}</title>
-      <Link to="/ventas" className="volver">
-        Volver a ventas
-      </Link>
+      <Volver a="/ventas">Volver a ventas</Volver>
       <h1>{cliente?.nombre ?? 'Cliente'}</h1>
-      {errorClientes && (
-        <p role="alert">No se pudo cargar el cliente. Revisa tu conexión y recarga.</p>
-      )}
-      {error && <p role="alert">{error}</p>}
-      {clientes && !cliente && <p role="alert">Este cliente ya no existe.</p>}
+      {(errorClientes || errorCarga) && <ErrorCarga>No se pudo cargar el cliente.</ErrorCarga>}
+      {!clientes && !errorClientes && <Cargando />}
+      {error && <MensajeError>{error}</MensajeError>}
+      {clientes && !cliente && <MensajeError>Este cliente ya no existe.</MensajeError>}
 
       {cliente && (
         <>
           {cliente.telefono && (
-            <a href={`tel:${cliente.telefono.replace(/[^\d+]/g, '')}`} className="telefono">
-              {cliente.telefono}
+            <a href={`tel:${cliente.telefono.replace(/[^\d+]/g, '')}`} className="ir">
+              Llamar al {cliente.telefono}
             </a>
           )}
           <p className="stock">{mostrarPesos(cliente.deuda)}</p>
-          <p className="descripcion">{cliente.deuda > 0 ? 'Por cobrar' : 'No debe nada'}</p>
+          <p className="descripcion">{cliente.deuda > 0 ? 'Es lo que te debe' : 'No debe nada'}</p>
           {cliente.deuda > 0 && <button onClick={() => setPagando(true)}>Anotar pago</button>}
 
           {pendientes.length > 0 && (
@@ -93,7 +98,7 @@ export function DetalleCliente() {
                   <li key={venta.id} className="fila">
                     <span>
                       {resumirLineas(venta.venta_lineas)}
-                      <small>{mostrarFecha(venta.fecha)}</small>
+                      <small>{mostrarDia(venta.fecha)}</small>
                     </span>
                     <span className="cifra">
                       {mostrarPesos(saldoDe(venta))}
@@ -113,12 +118,17 @@ export function DetalleCliente() {
                   <li key={pago.abono_id}>
                     <div className="fila">
                       <span>
-                        {mostrarFecha(pago.fecha)}
+                        {mostrarDia(pago.fecha)}
                         <small>{medios.find(([medio]) => medio === pago.medio)?.[1]}</small>
                       </span>
                       <span className="cifra">{mostrarPesos(pago.monto)}</span>
                     </div>
-                    <button className="enlace" onClick={() => setPorBorrar(pago)}>
+                    <button
+                className="enlace peligro"
+                aria-label={`Borrar pago de ${mostrarPesos(pago.monto)}`}
+                onClick={() => setPorBorrar(pago)}
+              >
+                <Icono nombre="borrar" />
                       Borrar
                     </button>
                   </li>
@@ -136,23 +146,21 @@ export function DetalleCliente() {
           alGuardar={async () => {
             await recargar()
             setPagando(false)
+            avisar('Pago guardado.')
           }}
         />
       )}
 
       {porBorrar && (
-        <Ventana titulo="¿Borrar este pago?" cerrar={() => setPorBorrar(undefined)}>
-          <p>
+        <Confirmar
+          titulo="¿Borrar este pago?"
+          accion="borrar el pago"
+          confirmar={() => borrar(porBorrar.abono_id)}
+          cerrar={() => setPorBorrar(undefined)}
+        >
             Es el de {mostrarPesos(porBorrar.monto)} del {mostrarFecha(porBorrar.fecha)}. Ese monto
-            volverá a quedar por cobrar. No se puede deshacer.
-          </p>
-          <div className="acciones">
-            <button onClick={() => borrar(porBorrar.abono_id)}>Borrar pago</button>
-            <button className="secundario" onClick={() => setPorBorrar(undefined)}>
-              Cancelar
-            </button>
-          </div>
-        </Ventana>
+            volverá a quedar como deuda. No se puede deshacer.
+          </Confirmar>
       )}
     </>
   )

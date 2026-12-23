@@ -1,4 +1,5 @@
 import { escribirNumero, leerNumero, medidas, type Unidad } from '../formato'
+import { Opciones } from './Elegir'
 
 /** Lo que la persona escribió y en qué medida: "1,5" y "kg". */
 export interface Cantidad {
@@ -34,10 +35,12 @@ interface Props {
   cambiar: (valor: Cantidad) => void
 }
 
+const EN_PALABRAS: Record<string, string> = { kg: 'kilos', g: 'gramos', ml: 'mililitros' }
+
 export function CampoCantidad({ etiqueta, unidad, valor, cambiar }: Props) {
   const opciones = medidas[unidad]
   return (
-    <div className="campo">
+    <div className="cantidad">
       <label>
         {etiqueta}
         {opciones.length === 1 && ` (${opciones[0].nombre})`}
@@ -49,15 +52,12 @@ export function CampoCantidad({ etiqueta, unidad, valor, cambiar }: Props) {
         />
       </label>
       {opciones.length > 1 && (
-        <select
-          aria-label={`Medida de ${etiqueta.toLowerCase()}`}
-          value={valor.medida}
-          onChange={(e) => cambiar({ ...valor, medida: e.target.value })}
-        >
-          {opciones.map(({ nombre }) => (
-            <option key={nombre}>{nombre}</option>
-          ))}
-        </select>
+        <Opciones
+          etiqueta="¿En qué medida?"
+          opciones={opciones.map(({ nombre }) => [nombre, EN_PALABRAS[nombre] ?? nombre] as const)}
+          valor={valor.medida}
+          elegir={(medida) => cambiar({ ...valor, medida })}
+        />
       )}
     </div>
   )

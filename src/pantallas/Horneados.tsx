@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { Ventana } from '../componentes/Ventana'
-import { mostrarCantidad, mostrarFecha, mostrarPesos } from '../formato'
+import { Confirmar } from '../componentes/Confirmar'
+import { Icono } from '../componentes/Icono'
+import { Cargando, ErrorCarga, MensajeError, useAvisar } from '../componentes/Mensajes'
+import { mostrarCantidad, mostrarDia, mostrarFecha, mostrarPesos } from '../formato'
 import { supabase } from '../supabase'
 
 interface Horneado {
@@ -26,6 +28,8 @@ export function Horneados() {
   const [productos, setProductos] = useState<Producto[]>([])
   const [porBorrar, setPorBorrar] = useState<Horneado>()
   const [error, setError] = useState('')
+  const [errorCarga, setErrorCarga] = useState(false)
+  const avisar = useAvisar()
 
   const cargar = useCallback(async () => {
     const [deHorneados, deProductos] = await Promise.all([
@@ -38,7 +42,7 @@ export function Horneados() {
       supabase.from('productos_con_stock').select('id, nombre, stock').order('nombre'),
     ])
     if (deHorneados.error || deProductos.error) {
-      return setError('No se pudieron cargar los horneados. Revisa tu conexión y recarga.')
+      return setErrorCarga(true)
     }
     setHorneados(deHorneados.data)
     setProductos(deProductos.data)
@@ -52,20 +56,25 @@ export function Horneados() {
     setPorBorrar(undefined)
     setError('')
     const { error } = await supabase.from('horneados').delete().eq('id', id)
-    if (error) setError('No se pudo borrar el horneado. Revisa tu conexión e intenta de nuevo.')
-    else await cargar()
+    if (error) setError('No se pudo borrar el horneado. Revisa si tienes internet e intenta de nuevo.')
+    else {
+      await cargar()
+      avisar('Horneado borrado.')
+    }
   }
 
   return (
     <>
       <title>Horneados | PanPaty</title>
       <h1>Horneados</h1>
-      <p className="descripcion">Cada horneado descuenta los insumos y suma lo que salió.</p>
-      {error && <p role="alert">{error}</p>}
+      <p className="descripcion">Lo que sale del horno. Los insumos usados se descuentan solos.</p>
+      {errorCarga && <ErrorCarga>No se pudieron cargar los horneados.</ErrorCarga>}
+      {error && <MensajeError>{error}</MensajeError>}
       <Link to="/horneados/nuevo" className="boton">
         Anotar horneado
       </Link>
 
+      {!horneados && !errorCarga && <Cargando />}
       {productos.length > 0 && (
         <>
           <h2>Listo para vender</h2>
@@ -80,7 +89,7 @@ export function Horneados() {
         </>
       )}
 
-      {horneados && <h2>Anotados</h2>}
+      {horneados && <h2>Horneados anotados</h2>}
       {horneados?.length === 0 && <p className="vacio">Aún no hay horneados anotados.</p>}
       <ul className="lista">
         {horneados?.map((horneado) => {
@@ -91,7 +100,7 @@ export function Horneados() {
                 <span>
                   {recetas.productos.nombre}
                   <small>
-                    {mostrarFecha(fecha)}. {tandas.toLocaleString('es-CL')}{' '}
+                    {mostrarDia(fecha)}. {tandas.toLocaleString('es-CL')}{' '}
                     {tandas === 1 ? 'tanda' : 'tandas'}
                   </small>
                 </span>
@@ -104,7 +113,12 @@ export function Horneados() {
                   </small>
                 </span>
               </div>
-              <button className="enlace" onClick={() => setPorBorrar(horneado)}>
+              <button
+                className="enlace peligro"
+                aria-label={`Borrar horneado de ${recetas.productos.nombre}`}
+                onClick={() => setPorBorrar(horneado)}
+              >
+                <Icono nombre="borrar" />
                 Borrar
               </button>
             </li>
@@ -114,19 +128,16 @@ export function Horneados() {
       {horneados?.length === ULTIMOS && <p className="vacio">Se muestran los últimos {ULTIMOS}.</p>}
 
       {porBorrar && (
-        <Ventana titulo="¿Borrar este horneado?" cerrar={() => setPorBorrar(undefined)}>
-          <p>
+        <Confirmar
+          titulo="¿Borrar este horneado?"
+          accion="borrar el horneado"
+          confirmar={() => borrar(porBorrar.id)}
+          cerrar={() => setPorBorrar(undefined)}
+        >
             Es el de {mostrarCantidad(porBorrar.unidades_producidas, 'un')} del{' '}
             {mostrarFecha(porBorrar.fecha)}. Los insumos volverán al inventario y se restarán las
             unidades. No se puede deshacer.
-          </p>
-          <div className="acciones">
-            <button onClick={() => borrar(porBorrar.id)}>Borrar horneado</button>
-            <button className="secundario" onClick={() => setPorBorrar(undefined)}>
-              Cancelar
-            </button>
-          </div>
-        </Ventana>
+          </Confirmar>
       )}
     </>
   )

@@ -30,7 +30,7 @@ La base de datos ya está creada en Supabase. Faltan tres cosas:
 
 La primera persona que toque **Continuar con Google** queda registrada y dentro, así
 que entra tú primero apenas publiques la app. Las siguientes se registran igual, pero
-no ven nada hasta que alguien de adentro las acepte en **Personas**. Ahí mismo se
+no ven nada hasta que alguien de adentro las acepte en **Inicio > Personas con acceso**. Ahí mismo se
 puede quitar a alguien.
 
 ## Instalarla en Android
@@ -57,8 +57,8 @@ respaldos automáticos**.
 ## Ventas y cobranza
 
 - **Vender:** en **Ventas > Anotar venta** elige el producto y cuántas unidades. El precio viene de la receta y se puede cambiar en esa venta. Descuenta las unidades de **Listo para vender**.
-- **Vender fiado:** en **Pago** elige si pagó una parte o queda debiendo todo, y quién es el cliente.
-- **Cobrar:** en **Ventas > Por cobrar** toca a la persona y luego **Anotar pago**. El pago cubre primero su venta más antigua.
+- **Vender fiado:** en **¿Te pagó?** elige si pagó una parte o queda debiendo, y quién es el cliente.
+- **Cobrar:** en **Ventas > Te deben** toca a la persona y luego **Anotar pago**. El pago cubre primero su venta más antigua.
 - **Corregir:** borra la venta o el pago y anótalo de nuevo. Al borrar una venta también se borra lo que se pagó de ella.
 
 ## Qué se guarda
@@ -97,7 +97,7 @@ aceptado no se ve ni se cambia nada.
 
 - **React, TypeScript y Vite:** muy usados y documentados, así que es fácil encontrar ayuda. TypeScript avisa de errores antes de usar la app.
 - **Supabase:** da la base de datos y el inicio de sesión ya hechos, sin que haya que programar ni mantener un servidor propio.
-- **CSS normal:** la app es pequeña y no necesita una biblioteca de diseño.
+- **CSS normal:** la app es pequeña y no necesita una biblioteca de diseño. Las reglas para que sea fácil de leer y usar están en [docs/diseno.md](docs/diseno.md).
 
 ## Para desarrollar
 

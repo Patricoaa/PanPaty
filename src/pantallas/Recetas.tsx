@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { Cargando, ErrorCarga } from '../componentes/Mensajes'
 import { mostrarPesos } from '../formato'
 import { useInsumos } from '../useInsumos'
 import { calcularCosto, useRecetas } from '../useRecetas'
@@ -11,18 +12,19 @@ export function Recetas() {
     <>
       <title>Recetas | PanPaty</title>
       <h1>Recetas</h1>
-      <p className="descripcion">Qué lleva cada producto, cuánto rinde y cuánto cuesta.</p>
+      <p className="descripcion">Qué lleva cada producto y cuánto te cuesta hacerlo.</p>
       {(error || errorInsumos) && (
-        <p role="alert">No se pudieron cargar las recetas. Revisa tu conexión y recarga.</p>
+        <ErrorCarga>No se pudieron cargar las recetas.</ErrorCarga>
       )}
       <Link to="/recetas/nueva" className="boton">
         Nueva receta
       </Link>
 
+      {!(recetas && insumos) && !error && !errorInsumos && <Cargando />}
       {recetas?.length === 0 && (
         <p className="vacio">
           Aún no hay recetas. Por ejemplo, un pan amasado podría llevar 5 kg de harina, 750 g de
-          manteca y 100 g de sal, y rendir 60 unidades.
+          manteca y 100 g de sal, y salen 60 unidades.
         </p>
       )}
       <ul className="lista">
@@ -35,7 +37,7 @@ export function Recetas() {
                   <span>
                     {productos.nombre}
                     <small>
-                      Rinde {rendimiento.toLocaleString('es-CL')}
+                      Salen {rendimiento.toLocaleString('es-CL')}
                       {productos.precio_venta > 0 &&
                         `. Se vende a ${mostrarPesos(productos.precio_venta)}`}
                     </small>
@@ -45,7 +47,7 @@ export function Recetas() {
                     {sinCosto.length > 0 ? (
                       <small className="aviso">Costo incompleto</small>
                     ) : (
-                      <small>por unidad</small>
+                      <small>cuesta cada uno</small>
                     )}
                   </span>
                 </Link>
