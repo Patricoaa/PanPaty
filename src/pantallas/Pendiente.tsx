@@ -14,7 +14,7 @@ export function Pendiente({ correo, error, revisar }: Props) {
       <p>
         {error
           ? 'Revisa tu conexión a internet e intenta de nuevo.'
-          : `Falta que alguien de la amasandería acepte a ${correo} desde Inicio, en “Tu cuenta”.`}
+          : `Falta que alguien de la amasandería acepte a ${correo} tocando el ícono de persona, arriba a la derecha.`}
       </p>
       <button onClick={revisar}>Revisar de nuevo</button>
       <button className="secundario" onClick={salir}>
