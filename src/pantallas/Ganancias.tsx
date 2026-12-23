@@ -20,7 +20,7 @@ type Tipo = 'mes' | 'anio' | 'dias'
 const TIPOS = [
   ['mes', 'Mes'],
   ['anio', 'Año'],
-  ['dias', 'Fechas'],
+  ['dias', 'Entre dos fechas'],
 ] as const
 
 export function Ganancias() {
