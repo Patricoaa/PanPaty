@@ -62,6 +62,7 @@ tenedor, está en `src/componentes/Panes.tsx`.
 | `CampoCantidad` | Pesos y volúmenes, con su medida |
 | `CampoPesos` | Dinero. Pone los puntos al salir del campo. |
 | `CampoFecha` | Hoy, ayer u otro día |
+| `EscanearBoleta` | Llenar una compra desde una foto. Siempre se revisa antes de guardar. |
 | `Confirmar` | Antes de borrar o de algo que no se puede deshacer |
 | `MensajeError`, `ErrorCarga`, `Cargando`, `useAvisar` | Contar qué está pasando |
 | `Volver` | Arriba de cada pantalla que se abre desde otra |
