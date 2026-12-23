@@ -6,6 +6,7 @@ const TRAZOS = {
   alerta: 'M12 4l9 16H3zM12 10v4M12 17h.01',
   mas: 'M12 5v14M5 12h14',
   menos: 'M5 12h14',
+  camara: 'M3 8h4l2-3h6l2 3h4v12H3zM12 10a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7',
   borrar: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.5 11v5M13.5 11v5',
 }
 

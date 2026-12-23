@@ -528,6 +528,27 @@ main > [role='status'] > .mensaje.hecho {
   background: var(--celeste);
 }
 
+/* Sacarle foto a la boleta */
+.escanear {
+  display: grid;
+  gap: var(--junto);
+  margin-top: var(--separado);
+}
+
+.escanear [role='status']:empty {
+  display: none;
+}
+
+.leida {
+  display: grid;
+  gap: var(--junto);
+  margin: var(--junto) 0 var(--grupo);
+}
+
+.escanear + p {
+  margin: var(--junto) 0;
+}
+
 /* Listas */
 .lista {
   margin: var(--separado) 0 0;

@@ -15,7 +15,9 @@ const DIAS = [
 
 /** El día en que pasó. El calendario solo aparece si no fue hoy ni ayer. */
 export function CampoFecha({ valor, cambiar }: Props) {
-  const [dia, setDia] = useState<'hoy' | 'ayer' | 'otro'>('hoy')
+  const [dia, setDia] = useState<'hoy' | 'ayer' | 'otro'>(() =>
+    valor === hoy() ? 'hoy' : valor === ayer() ? 'ayer' : 'otro',
+  )
   return (
     <>
       <Opciones

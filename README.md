@@ -45,8 +45,23 @@ respaldos automáticos**.
 ## Compras e inventario
 
 - **Empezar:** en **Inventario** crea cada insumo. Si ya tienes de él, ábrelo y toca **Corregir con conteo** para anotar cuánto hay.
-- **Comprar:** en **Compras > Anotar compra** pon cuánto compraste en total y cuánto pagaste. Suma al stock y actualiza el costo. Si te equivocaste, borra la compra y anótala de nuevo.
+- **Comprar con foto:** en **Compras > Anotar compra** toca **Sacar foto a la boleta**. La app llena los productos, y tú los revisas antes de guardar. Nada se guarda solo.
+- **Comprar a mano:** en la misma pantalla pon cuánto compraste en total y cuánto pagaste. Suma al stock y actualiza el costo. Si te equivocaste, borra la compra y anótala de nuevo.
 - **Perder:** en **Inventario > Anotar pérdida o merma** elige un insumo o un producto listo para vender y pon cuánto se perdió. Si te equivocas, toca **Deshacer**. Ahí también se anotan otros usos. Lo que gastas al hornear se descuenta solo al anotar el horneado.
+
+### Activar la lectura de boletas (una sola vez)
+
+La foto la lee [Qwen 3.8 27B](https://console.groq.com/docs/model/qwen/qwen3.8-27b), un
+modelo abierto (licencia Apache 2.0), en el plan gratis de Groq. Sin este paso, la app
+pide anotar la compra a mano.
+
+1. Crea una cuenta en [Groq](https://console.groq.com/keys) y una clave (**Create API Key**).
+2. En [Supabase > Edge Functions > Secrets](https://supabase.com/dashboard/project/sdfezfrxrnjkxarbixax/functions/secrets) agrégala con el nombre `GROQ_API_KEY`. Nunca la pongas en el código ni en `.env`, porque el repositorio es público.
+3. Publica la función con `npx supabase functions deploy leer-boleta --project-ref sdfezfrxrnjkxarbixax`.
+
+- **Límite:** revisado en diciembre de 2026, el plan gratis permite al menos unas 100 lecturas al día. Al pasarse, la app avisa y no cobra.
+- **Privacidad:** la app no guarda la foto. Groq [no la conserva por defecto](https://console.groq.com/docs/your-data), pero puede guardar registros hasta 30 días para investigar fallas o abusos. Eso se puede desactivar en **Data Controls**.
+- **Si Groq retira el modelo:** pon otro que lea imágenes en el secreto `GROQ_MODELO`, sin cambiar código.
 
 ## Recetas y horneados
 
@@ -80,7 +95,7 @@ aceptado no se ve ni se cambia nada.
 - Las cantidades se guardan en gramos, mililitros o unidades.
 - El costo de un insumo es el promedio de lo que queda guardado: cada compra se mezcla con el stock que había ese día. Si tienes 10 kg a $1.000 y compras 10 kg a $1.400, queda en $1.200 por kg.
 - Lo que ya tenías antes de usar la app toma el costo de la primera compra. Lo recibido gratis no cambia el costo.
-- El costo es lo que se pagó en total, con IVA.
+- El costo es lo que se pagó en total, con IVA. Si una factura muestra los productos sin IVA, la lectura se lo suma cuando así cuadra con el total. Otros impuestos, como el anticipo de IVA de la harina, no se reparten: la app avisa que el total no cuadra.
 - Lo que se hornea se cuenta y se vende por unidad. Cada formato de distinto tamaño va como su propia receta.
 - Se aceptan pagos parciales, y un pago no puede ser mayor que la deuda.
 - Una venta que queda debiendo necesita un cliente; una pagada, no.
@@ -106,5 +121,6 @@ vez y luego `npm run dev`. Ojo: usa la misma base de datos que la app publicada.
 
 - `npm test` prueba la base de datos y sus permisos, sin necesitar Supabase.
 - Los cambios a la base de datos van en un archivo nuevo dentro de `supabase/migrations/`.
+- La lectura de boletas está en `supabase/functions/leer-boleta/`. No se publica sola: hay que volver a ejecutar el paso 3 de arriba.
 - `npm run build` revisa los tipos y deja la app lista para publicar en `dist/`.
 - El menú sale de `src/areas.tsx`. Las rutas de cada área están en `src/App.tsx`.

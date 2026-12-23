@@ -11,6 +11,8 @@ import { Ventana } from './Ventana'
 interface Props {
   /** Vacío para crear uno nuevo. */
   insumo?: Insumo
+  /** Con qué partir al crear uno nuevo. */
+  inicial?: { nombre: string; unidad: Unidad }
   cerrar: () => void
   alGuardar: (id: string, unidad: Unidad) => void
 }
@@ -21,16 +23,16 @@ const UNIDADES: [Unidad, string][] = [
   ['un', 'Por unidades'],
 ]
 
-function minimoInicial(insumo?: Insumo) {
-  if (!insumo) return cantidadVacia('g')
+function minimoInicial(insumo?: Insumo, unidad: Unidad = 'g') {
+  if (!insumo) return cantidadVacia(unidad)
   const { factor, nombre } = medidas[insumo.unidad][0]
   return { texto: String(insumo.stock_minimo / factor).replace('.', ','), medida: nombre }
 }
 
-export function FormInsumo({ insumo, cerrar, alGuardar }: Props) {
-  const [nombre, setNombre] = useState(insumo?.nombre ?? '')
-  const [unidad, setUnidad] = useState<Unidad>(insumo?.unidad ?? 'g')
-  const [minimo, setMinimo] = useState(() => minimoInicial(insumo))
+export function FormInsumo({ insumo, inicial, cerrar, alGuardar }: Props) {
+  const [nombre, setNombre] = useState(insumo?.nombre ?? inicial?.nombre ?? '')
+  const [unidad, setUnidad] = useState<Unidad>(insumo?.unidad ?? inicial?.unidad ?? 'g')
+  const [minimo, setMinimo] = useState(() => minimoInicial(insumo, inicial?.unidad))
   const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
 
