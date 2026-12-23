@@ -129,13 +129,6 @@ h1 {
   font-size: 0.875rem;
 }
 
-.aviso {
-  margin: 0 0 1.5rem;
-  padding: 0.75rem 1rem;
-  background: #fdf3d6;
-  border-radius: 0.5rem;
-}
-
 button {
   min-height: 2.75rem;
   border-radius: 0.5rem;
@@ -152,12 +145,29 @@ button:disabled {
   opacity: 0.6;
 }
 
-.marca button {
-  font-size: 1rem;
-  font-weight: 400;
+.marca div {
+  display: flex;
 }
 
-.marca button:focus-visible {
+.marca a,
+.marca button {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.625rem;
+  border-radius: 0.5rem;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 400;
+  text-decoration: none;
+}
+
+.marca a.active {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+.marca :focus-visible {
   outline: 3px solid #fff;
 }
 
@@ -172,8 +182,39 @@ button:disabled {
   margin-top: 1rem;
 }
 
-.entrar [role='alert'] {
+[role='alert'] {
   color: #a3271b;
+}
+
+button.secundario {
+  background: transparent;
+  color: var(--verde);
+  box-shadow: inset 0 0 0 1px var(--verde);
+}
+
+.personas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.personas li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--borde);
+}
+
+.personas span {
+  flex: 1 1 14rem;
+  overflow-wrap: anywhere;
+}
+
+.personas small {
+  display: block;
+  color: var(--texto-suave);
 }
 
 /* Computador y tablet: el menú pasa a la izquierda. */
@@ -185,8 +226,14 @@ button:disabled {
   }
 
   .marca {
-    padding: 1.25rem 0.75rem 1rem 1.5rem;
+    flex-direction: column;
+    align-items: start;
+    padding: 1.25rem 0.75rem 0.5rem 1.5rem;
     font-size: 1.5rem;
+  }
+
+  .marca div {
+    margin-left: -0.625rem;
   }
 
   .menu {

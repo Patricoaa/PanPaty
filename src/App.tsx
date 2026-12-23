@@ -1,24 +1,33 @@
-import { useEffect, useState } from 'react'
 import { HashRouter, Navigate, NavLink, Route, Routes } from 'react-router'
 import { areas } from './areas'
 import { Entrar } from './pantallas/Entrar'
 import { PantallaArea } from './pantallas/PantallaArea'
-import { supabase } from './supabase'
+import { Pendiente } from './pantallas/Pendiente'
+import { Personas } from './pantallas/Personas'
+import { salir } from './supabase'
+import { useRegistro } from './useRegistro'
 import { useSesion } from './useSesion'
 
 export function App() {
   const sesion = useSesion()
+  const { registro, revisar } = useRegistro(sesion?.user.id)
 
   if (sesion === undefined) return null
   if (!sesion) return <Entrar />
+  if (registro === 'revisando') return null
+  if (registro !== 'aceptado') {
+    return <Pendiente correo={sesion.user.email} error={registro === 'error'} revisar={revisar} />
+  }
 
   return (
     <HashRouter>
       <div className="app">
         <header className="marca">
           PanPaty
-          {/* "local": cierra la sesión solo en este aparato. */}
-          <button onClick={() => supabase.auth.signOut({ scope: 'local' })}>Salir</button>
+          <div>
+            <NavLink to="/personas">Personas</NavLink>
+            <button onClick={salir}>Salir</button>
+          </div>
         </header>
 
         <nav className="menu" aria-label="Menú principal">
@@ -33,44 +42,15 @@ export function App() {
         </nav>
 
         <main>
-          <AvisoSinPermiso correo={sesion.user.email} />
           <Routes>
             {areas.map((area) => (
               <Route key={area.ruta} path={area.ruta} element={<PantallaArea area={area} />} />
             ))}
+            <Route path="/personas" element={<Personas miCorreo={sesion.user.email} />} />
             <Route path="*" element={<Navigate to={areas[0].ruta} replace />} />
           </Routes>
         </main>
       </div>
     </HashRouter>
-  )
-}
-
-/** Sin este aviso, quien no es miembro vería la app vacía sin saber por qué. */
-function AvisoSinPermiso({ correo }: { correo?: string }) {
-  const [sinPermiso, setSinPermiso] = useState(false)
-
-  useEffect(() => {
-    let vigente = true
-    // La lista de miembros solo la ven los miembros: si llega vacía, no lo es.
-    supabase
-      .from('miembros')
-      .select('correo')
-      .limit(1)
-      .then(({ data }) => {
-        if (vigente) setSinPermiso(data?.length === 0)
-      })
-    return () => {
-      vigente = false
-    }
-  }, [correo])
-
-  return (
-    sinPermiso && (
-      <p className="aviso">
-        El correo {correo} no tiene permiso para ver los datos. Pide a quien administra PanPaty que
-        lo agregue, o sal y entra con otro.
-      </p>
-    )
   )
 }

@@ -24,9 +24,9 @@ export function Entrar() {
     <main className="entrar">
       <title>Entrar | PanPaty</title>
       <h1>PanPaty</h1>
-      <p>Entra una vez con tu cuenta de Google. Este aparato te recordará.</p>
+      <p>Usa tu cuenta de Google. Si es tu primera vez, quedas registrado al entrar.</p>
       {error && <p role="alert">No se pudo entrar. Intenta de nuevo.</p>}
-      <button onClick={entrar}>Entrar con Google</button>
+      <button onClick={entrar}>Continuar con Google</button>
     </main>
   )
 }

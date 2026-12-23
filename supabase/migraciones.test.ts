@@ -30,8 +30,9 @@ beforeAll(async () => {
       ('${MIEMBRO}', 'google', 'Paty@ejemplo.cl'),
       ('${EXTRANO}', 'google', 'otra@ejemplo.cl'),
       ('${IMPOSTOR}', 'email', 'paty@ejemplo.cl');
-    insert into public.miembros values ('paty@ejemplo.cl');
   `)
+  // La primera persona que se registra queda aceptada.
+  await como('authenticated', MIEMBRO, 'select registrarme()')
 })
 
 /** Ejecuta como lo haría la app con la sesión de esa persona. */
@@ -50,6 +51,35 @@ test('un miembro guarda y lee datos', async () => {
   ])
 })
 
+const registrarme = async (uid: string) =>
+  (await como('authenticated', uid, 'select registrarme() as dentro'))[0].dentro
+
+test('la segunda persona espera hasta que la acepten', async () => {
+  expect(await registrarme(MIEMBRO)).toBe(true)
+  expect(await registrarme(EXTRANO)).toBe(false)
+
+  // No puede aceptarse sola ni ver quiénes están.
+  await como('authenticated', EXTRANO, 'update miembros set aceptado = true')
+  expect(await como('authenticated', EXTRANO, 'select * from miembros')).toEqual([])
+  expect(await registrarme(EXTRANO)).toBe(false)
+
+  const deOtra = `where correo = 'otra@ejemplo.cl'`
+  await como('authenticated', MIEMBRO, `update miembros set aceptado = true ${deOtra}`)
+  expect(await registrarme(EXTRANO)).toBe(true)
+
+  await como('authenticated', MIEMBRO, `delete from miembros ${deOtra}`)
+  expect(await como('authenticated', EXTRANO, 'select * from miembros')).toEqual([])
+})
+
+test('nadie puede quitarse a sí mismo', async () => {
+  await como('authenticated', MIEMBRO, 'delete from miembros')
+  expect(await registrarme(MIEMBRO)).toBe(true)
+})
+
+test('una cuenta que no es de Google no se registra', async () => {
+  expect(await registrarme(IMPOSTOR)).toBe(false)
+})
+
 test('el correo de un miembro no sirve si la cuenta no es de Google', async () => {
   expect(await como('authenticated', IMPOSTOR, 'select * from insumos')).toEqual([])
 })
@@ -60,7 +90,7 @@ test('alguien con cuenta que no es miembro no ve ni guarda nada', async () => {
     como('authenticated', EXTRANO, `insert into insumos (nombre, unidad) values ('Sal', 'g')`),
   ).rejects.toThrow(/row-level security/)
   await expect(
-    como('authenticated', EXTRANO, `insert into miembros values ('otra@ejemplo.cl')`),
+    como('authenticated', EXTRANO, `insert into miembros (correo, aceptado) values ('otra@ejemplo.cl', true)`),
   ).rejects.toThrow(/permission denied/)
 })
 

@@ -4,7 +4,7 @@ App web pequeña para llevar una amasandería: inventario, recetas, horneados,
 ventas con cobranza y compras. Se usa desde el celular o el computador, y todas
 las personas ven los mismos datos.
 
-Se entra con una cuenta de Google, sin contraseñas nuevas. En Android se instala
+Cada persona se registra y entra con su cuenta de Google, sin contraseñas nuevas. En Android se instala
 desde Chrome y queda con su ícono, como cualquier otra app.
 
 **Estado:** esta es la base. Ya están el menú, la entrada con Google y la base de
@@ -22,19 +22,16 @@ La base de datos ya está creada en Supabase. Faltan tres cosas:
 
    En **Audience** elige **External** y publica la app; si queda en pruebas, solo entran los correos de prueba.
 
-2. **Supabase.** En [Authentication > Providers > Google](https://supabase.com/dashboard/project/sdfezfrxrnjkxarbixax/auth/providers) activa Google y pega el Client ID y el Client Secret. En [URL Configuration](https://supabase.com/dashboard/project/sdfezfrxrnjkxarbixax/auth/url-configuration) pon `https://patricoaa.github.io/PanPaty/` como **Site URL** y agrega `http://localhost:5173/` en **Redirect URLs**.
+2. **Supabase.** En [Authentication > Providers > Google](https://supabase.com/dashboard/project/sdfezfrxrnjkxarbixax/auth/providers) activa Google y pega el Client ID y el Client Secret. En [URL Configuration](https://supabase.com/dashboard/project/sdfezfrxrnjkxarbixax/auth/url-configuration) pon `https://patricoaa.github.io/PanPaty/` como **Site URL** y agrega `http://localhost:5173/` en **Redirect URLs**. En **Authentication > Sign In / Providers** deja activada **Allow new users to sign up**, o nadie podrá registrarse.
 
 3. **Publicación.** En [Settings > Pages](https://github.com/Patricoaa/PanPaty/settings/pages) del repositorio elige **GitHub Actions** como origen. Desde ahí, cada cambio que llegue a `main` se publica en <https://patricoaa.github.io/PanPaty/>.
 
-## Dar o quitar permiso a alguien
+## Registrarse y aceptar a otras personas
 
-Solo entran los correos de Google que estén en la lista `miembros`. En el **SQL
-Editor** de Supabase, con el correo en minúsculas:
-
-```sql
-insert into public.miembros (correo) values ('persona@gmail.com');
-delete from public.miembros where correo = 'persona@gmail.com';
-```
+La primera persona que toque **Continuar con Google** queda registrada y dentro, así
+que entra tú primero apenas publiques la app. Las siguientes se registran igual, pero
+no ven nada hasta que alguien de adentro las acepte en **Personas**. Ahí mismo se
+puede quitar a alguien.
 
 ## Instalarla en Android
 
@@ -55,15 +52,15 @@ respaldos automáticos**.
 | Ventas | `clientes`, `ventas`, `venta_lineas`, `pagos` | Lo que deben es el total de la venta menos sus pagos. |
 | Compras | `compras`, `compra_lineas` | Cada compra sumará insumos y actualizará su costo. |
 
-`miembros` es la lista de correos con permiso. Sin estar en ella no se ve ni se
-cambia nada, aunque se entre con Google.
+`miembros` guarda a las personas registradas y si ya fueron aceptadas. Sin estar
+aceptado no se ve ni se cambia nada.
 
 ### Supuestos por confirmar
 
 - El dinero va en pesos, sin decimales.
 - Las cantidades se guardan en gramos, mililitros o unidades.
 - El costo de un insumo es el de la última compra, no un promedio.
-- Todas las personas con permiso pueden ver y cambiar todo.
+- Todas las personas aceptadas pueden ver y cambiar todo, y aceptar a otras.
 - La app necesita internet para guardar.
 
 ## Por qué esta tecnología
