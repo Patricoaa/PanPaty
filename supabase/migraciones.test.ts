@@ -289,9 +289,15 @@ async function guardarReceta(
   return id
 }
 
-async function hornear(receta: string, tandas: number, unidades: number, id: string = crypto.randomUUID()) {
+async function hornear(
+  receta: string,
+  tandas: number,
+  unidades: number,
+  id: string = crypto.randomUUID(),
+  fecha = '2026-12-10',
+) {
   await miembro(
-    `select registrar_horneado('${id}', '2026-12-10', '${receta}', ${tandas}, ${unidades})`,
+    `select registrar_horneado('${id}', '${fecha}', '${receta}', ${tandas}, ${unidades})`,
   )
   return id
 }
@@ -570,4 +576,84 @@ test('quien no es miembro no ve deudas ni anota ventas o pagos', async () => {
   for (const sql of ['select * from clientes_con_deuda', venta, pago]) {
     await expect(como('anon', '', sql)).rejects.toThrow(/permission denied/)
   }
+})
+
+// ---------- Ganancias ----------
+
+const reporte = (desde: string, hasta: string) =>
+  `select ventas, vendido::int, por_cobrar::int, costo::int, sin_costo
+    from reporte_ganancias('${desde}', '${hasta}')`
+
+const ganancias = async (desde: string, hasta: string) =>
+  (await miembro(reporte(desde, hasta)))[0]
+
+const hornearEl = (fecha: string, receta: string, tandas: number, unidades: number) =>
+  hornear(receta, tandas, unidades, crypto.randomUUID(), fecha)
+
+const productoDe = async (receta: string) =>
+  (await miembro(`select producto_id from recetas where id = '${receta}'`))[0].producto_id as string
+
+test('la ganancia usa lo que costaba cada unidad cuando se vendió', async () => {
+  const harina = await crearInsumo('Harina G1')
+  const receta = await guardarReceta('Pan G1', 10, [[harina, 1000]])
+  const pan = await productoDe(receta)
+  const eva = await crearCliente('Eva')
+  await comprar('2031-01-01', [harina, 1000, 1000])
+  // Diez a $100 cada uno. La tanda quemada no cambia el costo de las demás.
+  await hornearEl('2031-01-02', receta, 1, 10)
+  await hornearEl('2031-01-03', receta, 1, 0)
+  await vender({ pagado: 1000, fecha: '2031-01-10' }, [pan, 5, 200])
+  // En febrero la harina cuesta el triple.
+  await comprar('2031-02-01', [harina, 5000, 15000])
+  await hornearEl('2031-02-02', receta, 1, 10)
+  await vender({ cliente: eva, pagado: 300, fecha: '2031-02-10' }, [pan, 4, 400])
+
+  expect(await ganancias('2031-01-01', '2031-02-01')).toEqual({
+    ventas: 1, vendido: 1000, por_cobrar: 0, costo: 500, sin_costo: [],
+  })
+  expect(await ganancias('2031-02-01', '2031-03-01')).toEqual({
+    ventas: 1, vendido: 1600, por_cobrar: 1300, costo: 1200, sin_costo: [],
+  })
+  expect(await ganancias('2031-01-01', '2032-01-01')).toEqual({
+    ventas: 2, vendido: 2600, por_cobrar: 1300, costo: 1700, sin_costo: [],
+  })
+})
+
+test('el período incluye su inicio y no su final', async () => {
+  const pan = await crearProducto('Pan G2', 50)
+  await vender({ pagado: 100, fecha: '2032-01-01' }, [pan, 1, 100])
+  await vender({ pagado: 200, fecha: '2032-02-01' }, [pan, 1, 200])
+  expect(await ganancias('2032-01-01', '2032-02-01')).toMatchObject({ ventas: 1, vendido: 100 })
+})
+
+test('sin ventas, el reporte queda en cero', async () => {
+  expect(await ganancias('2033-01-01', '2033-02-01')).toEqual({
+    ventas: 0, vendido: 0, por_cobrar: 0, costo: 0, sin_costo: [],
+  })
+})
+
+test('lo vendido antes de anotar el horneado usa el siguiente, o la receta', async () => {
+  const harina = await crearInsumo('Harina G4')
+  await comprar('2034-01-01', [harina, 1000, 2000])
+  const receta = await guardarReceta('Pan G4', 10, [[harina, 100]])
+  await vender({ pagado: 1000, fecha: '2034-01-05' }, [await productoDe(receta), 5, 200])
+  // Aún sin horneados: la receta cuesta $20 por unidad.
+  expect(await ganancias('2034-01-01', '2034-02-01')).toMatchObject({ costo: 100, sin_costo: [] })
+  // Salieron menos de los esperados: $40 por unidad.
+  await hornearEl('2034-01-06', receta, 1, 5)
+  expect(await ganancias('2034-01-01', '2034-02-01')).toMatchObject({ costo: 200, sin_costo: [] })
+})
+
+test('avisa de qué productos no se sabe el costo', async () => {
+  const pan = await crearProducto('Pan G5', 50)
+  await vender({ pagado: 400, fecha: '2035-01-05' }, [pan, 1, 200], [pan, 1, 200])
+  expect(await ganancias('2035-01-01', '2035-02-01')).toMatchObject({
+    vendido: 400, costo: 0, sin_costo: ['Pan G5'],
+  })
+})
+
+test('quien no es miembro no ve las ganancias', async () => {
+  const sql = reporte('2031-01-01', '2032-01-01')
+  expect(await como('authenticated', EXTRANO, sql)).toMatchObject([{ ventas: 0, vendido: 0, costo: 0 }])
+  await expect(como('anon', '', sql)).rejects.toThrow(/permission denied/)
 })

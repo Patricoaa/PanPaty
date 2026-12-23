@@ -83,6 +83,14 @@ export function Inicio() {
               </span>
             </Link>
           </li>
+          <li>
+            <Link to="/ganancias" className="fila">
+              <span>
+                Cuánto ganaste
+                <small>Por mes, por año o entre dos fechas</small>
+              </span>
+            </Link>
+          </li>
         </ul>
       )}
 
