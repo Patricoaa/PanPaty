@@ -1,1 +1,80 @@
 # PanPaty
+
+App web pequeña para llevar una amasandería: inventario, recetas, horneados,
+ventas con cobranza y compras. Se usa desde el celular o el computador, y todas
+las personas ven los mismos datos.
+
+Cada persona se registra y entra con su cuenta de Google, sin contraseñas nuevas. En Android se instala
+desde Chrome y queda con su ícono, como cualquier otra app.
+
+**Estado:** esta es la base. Ya están el menú, la entrada con Google y la base de
+datos. Todavía no se puede anotar nada: cada área se construye por separado.
+
+## Dejarla funcionando (una sola vez)
+
+La base de datos ya está creada en Supabase. Faltan tres cosas:
+
+1. **Google.** En [Google Cloud](https://console.cloud.google.com/auth/clients) crea un proyecto y un cliente de tipo **Web application**. En **Authorized redirect URIs** pon:
+
+   ```
+   https://sdfezfrxrnjkxarbixax.supabase.co/auth/v1/callback
+   ```
+
+   En **Audience** elige **External** y publica la app; si queda en pruebas, solo entran los correos de prueba.
+
+2. **Supabase.** En [Authentication > Providers > Google](https://supabase.com/dashboard/project/sdfezfrxrnjkxarbixax/auth/providers) activa Google y pega el Client ID y el Client Secret. En [URL Configuration](https://supabase.com/dashboard/project/sdfezfrxrnjkxarbixax/auth/url-configuration) pon `https://patricoaa.github.io/PanPaty/` como **Site URL** y agrega `http://localhost:5173/` en **Redirect URLs**. En **Authentication > Sign In / Providers** deja activada **Allow new users to sign up**, o nadie podrá registrarse.
+
+3. **Publicación.** En [Settings > Pages](https://github.com/Patricoaa/PanPaty/settings/pages) del repositorio elige **GitHub Actions** como origen. Desde ahí, cada cambio que llegue a `main` se publica en <https://patricoaa.github.io/PanPaty/>.
+
+## Registrarse y aceptar a otras personas
+
+La primera persona que toque **Continuar con Google** queda registrada y dentro, así
+que entra tú primero apenas publiques la app. Las siguientes se registran igual, pero
+no ven nada hasta que alguien de adentro las acepte en **Personas**. Ahí mismo se
+puede quitar a alguien.
+
+## Instalarla en Android
+
+Abre <https://patricoaa.github.io/PanPaty/> en Chrome, toca el menú de tres puntos y
+elige **Agregar a la pantalla principal** o **Instalar app**.
+
+El [plan gratis de Supabase](https://supabase.com/pricing) (revisado en diciembre de
+2026) incluye 500 MB, pausa el proyecto tras una semana sin uso y **no hace
+respaldos automáticos**.
+
+## Qué se guarda
+
+| Área | Tablas | Cómo funciona |
+| --- | --- | --- |
+| Inventario | `insumos`, `productos`, `movimientos` | El stock es la suma de entradas y salidas. No se guarda aparte, así siempre se puede saber de dónde salió. |
+| Recetas | `recetas`, `receta_ingredientes` | Cada receta hace un producto y dice cuántas unidades rinde. |
+| Horneados | `horneados` | Cada horneado sacará insumos y sumará producto. Guarda el costo de ese día. |
+| Ventas | `clientes`, `ventas`, `venta_lineas`, `pagos` | Lo que deben es el total de la venta menos sus pagos. |
+| Compras | `compras`, `compra_lineas` | Cada compra sumará insumos y actualizará su costo. |
+
+`miembros` guarda a las personas registradas y si ya fueron aceptadas. Sin estar
+aceptado no se ve ni se cambia nada.
+
+### Supuestos por confirmar
+
+- El dinero va en pesos, sin decimales.
+- Las cantidades se guardan en gramos, mililitros o unidades.
+- El costo de un insumo es el de la última compra, no un promedio.
+- Todas las personas aceptadas pueden ver y cambiar todo, y aceptar a otras.
+- La app necesita internet para guardar.
+
+## Por qué esta tecnología
+
+- **React, TypeScript y Vite:** muy usados y documentados, así que es fácil encontrar ayuda. TypeScript avisa de errores antes de usar la app.
+- **Supabase:** da la base de datos y el inicio de sesión ya hechos, sin que haya que programar ni mantener un servidor propio.
+- **CSS normal:** la app es pequeña y no necesita una biblioteca de diseño.
+
+## Para desarrollar
+
+Necesitas [Node.js](https://nodejs.org) 22.22 o más nuevo. Ejecuta `npm install` una
+vez y luego `npm run dev`. Ojo: usa la misma base de datos que la app publicada.
+
+- `npm test` prueba la base de datos y sus permisos, sin necesitar Supabase.
+- Los cambios a la base de datos van en un archivo nuevo dentro de `supabase/migrations/`.
+- `npm run build` revisa los tipos y deja la app lista para publicar en `dist/`.
+- El menú sale de `src/areas.tsx`. Al construir un área, reemplaza su `PantallaArea` en `src/App.tsx`.

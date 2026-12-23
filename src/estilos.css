@@ -1,0 +1,284 @@
+:root {
+  --fondo: #f5f6f2;
+  --superficie: #ffffff;
+  --texto: #1d2822;
+  --texto-suave: #57635c;
+  --borde: #dbe0d8;
+  --verde: #1f5a41;
+  --dorado: #f2c14e;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: var(--texto);
+  background: var(--fondo);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+/* Celular: marca arriba y menú fijo abajo, al alcance del pulgar. */
+.app {
+  min-height: 100dvh;
+  padding-bottom: calc(4.25rem + env(safe-area-inset-bottom));
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 3.75rem;
+  padding: calc(0.5rem + env(safe-area-inset-top)) 1.25rem 0.5rem;
+  background: var(--verde);
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.menu {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--superficie);
+  border-top: 1px solid var(--borde);
+}
+
+.menu a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  min-height: 4.25rem;
+  color: var(--texto-suave);
+  font-size: 0.75rem;
+  text-decoration: none;
+}
+
+.menu svg {
+  width: 3.25rem;
+  height: 1.875rem;
+  padding: 0.1875rem 0;
+  border-radius: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.menu a.active {
+  color: var(--texto);
+  font-weight: 700;
+}
+
+.menu a.active svg {
+  background: var(--dorado);
+}
+
+.menu a:focus-visible {
+  outline: 3px solid var(--verde);
+  outline-offset: -3px;
+}
+
+main {
+  max-width: 44rem;
+  padding: 1.5rem 1.25rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+.descripcion {
+  margin: 0.375rem 0 1.5rem;
+  color: var(--texto-suave);
+}
+
+.pendiente {
+  padding: 1.25rem;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 0.75rem;
+}
+
+.pendiente h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.pendiente p {
+  margin: 0.25rem 0 0.75rem;
+}
+
+.pendiente ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.contador {
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+}
+
+button {
+  min-height: 2.75rem;
+  border-radius: 0.5rem;
+  font: inherit;
+  padding: 0 1rem;
+  border: 0;
+  background: var(--verde);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+}
+
+.marca div {
+  display: flex;
+}
+
+.marca a,
+.marca button {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.625rem;
+  border-radius: 0.5rem;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 400;
+  text-decoration: none;
+}
+
+.marca a.active {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+.marca :focus-visible {
+  outline: 3px solid #fff;
+}
+
+.entrar {
+  max-width: 24rem;
+  margin: 0 auto;
+  padding-top: 15dvh;
+}
+
+.entrar button {
+  width: 100%;
+  margin-top: 1rem;
+}
+
+[role='alert'] {
+  color: #a3271b;
+}
+
+button.secundario {
+  background: transparent;
+  color: var(--verde);
+  box-shadow: inset 0 0 0 1px var(--verde);
+}
+
+.personas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.personas li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--borde);
+}
+
+.personas span {
+  flex: 1 1 14rem;
+  overflow-wrap: anywhere;
+}
+
+.personas small {
+  display: block;
+  color: var(--texto-suave);
+}
+
+/* Computador y tablet: el menú pasa a la izquierda. */
+@media (min-width: 48rem) {
+  .app {
+    display: grid;
+    grid-template: auto 1fr / 14rem 1fr;
+    padding-bottom: 0;
+  }
+
+  .marca {
+    flex-direction: column;
+    align-items: start;
+    padding: 1.25rem 0.75rem 0.5rem 1.5rem;
+    font-size: 1.5rem;
+  }
+
+  .marca div {
+    margin-left: -0.625rem;
+  }
+
+  .menu {
+    position: static;
+    grid-area: 2 / 1;
+    grid-template-columns: 1fr;
+    align-content: start;
+    gap: 0.25rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--verde);
+    border: 0;
+  }
+
+  .menu a {
+    flex-direction: row;
+    justify-content: start;
+    gap: 0.75rem;
+    min-height: 3rem;
+    padding: 0 0.75rem;
+    border-radius: 0.5rem;
+    color: #fff;
+    font-size: 1rem;
+  }
+
+  .menu svg {
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+  }
+
+  .menu a:hover {
+    background: rgb(255 255 255 / 0.12);
+  }
+
+  .menu a.active {
+    background: var(--dorado);
+    color: var(--texto);
+  }
+
+  .menu a:focus-visible {
+    outline-color: #fff;
+  }
+
+  .app main {
+    grid-area: 1 / 2 / 3;
+    padding: 2.5rem;
+  }
+}
