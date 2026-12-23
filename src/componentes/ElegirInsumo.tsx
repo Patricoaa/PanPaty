@@ -1,6 +1,5 @@
 import type { Insumo } from '../useInsumos'
-
-const NUEVO = 'nuevo'
+import { Lista } from './Elegir'
 
 interface Props {
   etiqueta: string
@@ -11,24 +10,20 @@ interface Props {
 }
 
 /** Lista de insumos, con la opción de crear uno sin salir de la pantalla. */
-export function ElegirInsumo({ etiqueta, insumos, valor, elegir, crear }: Props) {
+export function ElegirInsumo({ etiqueta, insumos = [], valor, elegir, crear }: Props) {
   return (
-    <label>
-      {etiqueta}
-      <select
-        value={valor}
-        onChange={(e) => (e.target.value === NUEVO ? crear() : elegir(e.target.value))}
-      >
-        <option value="" disabled>
-          Elige un insumo
-        </option>
-        {insumos?.map(({ id, nombre }) => (
-          <option key={id} value={id}>
-            {nombre}
-          </option>
-        ))}
-        <option value={NUEVO}>+ Nuevo insumo</option>
-      </select>
-    </label>
+    <div className="con-crear">
+      {insumos.length > 0 && (
+        <Lista
+          etiqueta={etiqueta}
+          opciones={insumos.map(({ id, nombre }) => [id, nombre] as const)}
+          valor={valor}
+          elegir={elegir}
+        />
+      )}
+      <button type="button" className="enlace" onClick={crear}>
+        {insumos.length > 0 ? 'No está en la lista: crearlo' : 'Crear el primer insumo'}
+      </button>
+    </div>
   )
 }

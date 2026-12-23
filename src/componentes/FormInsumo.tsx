@@ -3,6 +3,9 @@ import { medidas, type Unidad } from '../formato'
 import { supabase } from '../supabase'
 import type { Insumo } from '../useInsumos'
 import { CampoCantidad, cantidadVacia, leerCantidad } from './CampoCantidad'
+import { BotonesVentana } from './Confirmar'
+import { Opciones } from './Elegir'
+import { MensajeError } from './Mensajes'
 import { Ventana } from './Ventana'
 
 interface Props {
@@ -13,9 +16,9 @@ interface Props {
 }
 
 const UNIDADES: [Unidad, string][] = [
-  ['g', 'Por peso (kg)'],
-  ['ml', 'Por volumen (litros)'],
-  ['un', 'Por unidad'],
+  ['g', 'Por kilos'],
+  ['ml', 'Por litros'],
+  ['un', 'Por unidades'],
 ]
 
 function minimoInicial(insumo?: Insumo) {
@@ -50,50 +53,37 @@ export function FormInsumo({ insumo, cerrar, alGuardar }: Props) {
     if (data) return alGuardar(data.id, unidad)
     setError(
       error?.code === '23505'
-        ? 'Ya hay un insumo con ese nombre.'
-        : 'No se pudo guardar. Revisa tu conexión e intenta de nuevo.',
+        ? 'Ya hay un insumo con ese nombre. Búscalo en la lista o usa otro nombre.'
+        : 'No se pudo guardar. Revisa si tienes internet e intenta de nuevo.',
     )
   }
 
   return (
     <Ventana titulo={insumo ? 'Editar insumo' : 'Nuevo insumo'} cerrar={cerrar}>
-      <form onSubmit={guardar}>
+      <form onSubmit={guardar} onChange={() => setError('')}>
         <label>
           Nombre
           <input value={nombre} onChange={(e) => setNombre(e.target.value)} />
         </label>
         {!insumo && (
-          <label>
-            Cómo se mide
-            <select
-              value={unidad}
-              onChange={(e) => {
-                const nueva = e.target.value as Unidad
-                setUnidad(nueva)
-                setMinimo({ ...cantidadVacia(nueva), texto: minimo.texto })
-              }}
-            >
-              {UNIDADES.map(([valor, texto]) => (
-                <option key={valor} value={valor}>
-                  {texto}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Opciones
+            etiqueta="Cómo lo cuentas"
+            opciones={UNIDADES}
+            valor={unidad}
+            elegir={(nueva) => {
+              setUnidad(nueva)
+              setMinimo({ ...cantidadVacia(nueva), texto: minimo.texto })
+            }}
+          />
         )}
         <CampoCantidad
-          etiqueta="Avisar cuando queden (opcional)"
+          etiqueta="Avísame cuando queden (opcional)"
           unidad={unidad}
           valor={minimo}
           cambiar={setMinimo}
         />
-        {error && <p role="alert">{error}</p>}
-        <div className="acciones">
-          <button disabled={guardando}>Guardar</button>
-          <button type="button" className="secundario" onClick={cerrar}>
-            Cancelar
-          </button>
-        </div>
+        {error && <MensajeError>{error}</MensajeError>}
+        <BotonesVentana guardando={guardando} texto="Guardar insumo" cerrar={cerrar} />
       </form>
     </Ventana>
   )

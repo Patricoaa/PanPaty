@@ -1,5 +1,7 @@
 import { type FormEvent, useState } from 'react'
 import { supabase } from '../supabase'
+import { BotonesVentana } from './Confirmar'
+import { MensajeError } from './Mensajes'
 import { Ventana } from './Ventana'
 
 interface Props {
@@ -29,13 +31,13 @@ export function FormCliente({ cerrar, alGuardar }: Props) {
     setError(
       error?.code === '23505'
         ? 'Ya hay un cliente con ese nombre. Elígelo de la lista o agrega su apellido.'
-        : 'No se pudo guardar. Revisa tu conexión e intenta de nuevo.',
+        : 'No se pudo guardar. Revisa si tienes internet e intenta de nuevo.',
     )
   }
 
   return (
     <Ventana titulo="Nuevo cliente" cerrar={cerrar}>
-      <form onSubmit={guardar}>
+      <form onSubmit={guardar} onChange={() => setError('')}>
         <label>
           Nombre
           <input autoComplete="off" value={nombre} onChange={(e) => setNombre(e.target.value)} />
@@ -49,13 +51,8 @@ export function FormCliente({ cerrar, alGuardar }: Props) {
             onChange={(e) => setTelefono(e.target.value)}
           />
         </label>
-        {error && <p role="alert">{error}</p>}
-        <div className="acciones">
-          <button disabled={guardando}>Guardar</button>
-          <button type="button" className="secundario" onClick={cerrar}>
-            Cancelar
-          </button>
-        </div>
+        {error && <MensajeError>{error}</MensajeError>}
+        <BotonesVentana guardando={guardando} texto="Guardar cliente" cerrar={cerrar} />
       </form>
     </Ventana>
   )

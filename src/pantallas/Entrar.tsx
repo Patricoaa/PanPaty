@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { MensajeError } from '../componentes/Mensajes'
 import { supabase } from '../supabase'
 
 // Google o Supabase vuelven con "?error=" si algo falla o la persona cancela.
@@ -23,9 +24,10 @@ export function Entrar() {
   return (
     <main className="entrar">
       <title>Entrar | PanPaty</title>
+      <img src="./icono.svg" alt="" width="96" height="96" />
       <h1>PanPaty</h1>
-      <p>Usa tu cuenta de Google. Si es tu primera vez, quedas registrado al entrar.</p>
-      {error && <p role="alert">No se pudo entrar. Intenta de nuevo.</p>}
+      <p>Entra con tu cuenta de Google, la misma de tu correo Gmail. No necesitas otra contraseña.</p>
+      {error && <MensajeError>No se pudo entrar. Intenta de nuevo.</MensajeError>}
       <button onClick={entrar}>Continuar con Google</button>
     </main>
   )

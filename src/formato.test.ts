@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { escribirCantidad, leerCantidad } from './componentes/CampoCantidad'
-import { leerNumero, leerPesos, mostrarCantidad, mostrarCosto, mostrarPesos } from './formato'
+import { leerNumero, leerPesos, mostrarCantidad, mostrarCosto, mostrarPesos, mostrarDia, mostrarFecha, escribirPesos } from './formato'
 
 test.each([
   ['25', 25],
@@ -48,4 +48,18 @@ test.each([
   const escrita = escribirCantidad(cantidad, unidad)
   expect(escrita).toEqual({ texto, medida })
   expect(leerCantidad(escrita, unidad)).toBe(cantidad)
+})
+
+test('dice hoy y ayer, y el año solo si no es el actual', () => {
+  const ahora = new Date()
+  const haceUnDia = new Date()
+  haceUnDia.setDate(ahora.getDate() - 1)
+  expect(mostrarDia(ahora.toISOString())).toBe('Hoy')
+  expect(mostrarDia(haceUnDia.toISOString())).toBe('Ayer')
+  expect(mostrarDia('2020-03-05T15:00:00Z')).toBe('5 de marzo de 2020')
+  expect(mostrarFecha(ahora.toISOString())).not.toContain(String(ahora.getFullYear()))
+})
+
+test.each([0, 900, 1500, 18000, 1250000])('escribir $%s en un campo no cambia el monto', (monto) => {
+  expect(leerPesos(escribirPesos(monto))).toBe(monto)
 })

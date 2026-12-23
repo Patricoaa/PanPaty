@@ -12,6 +12,10 @@ export interface Insumo {
   stock: number
 }
 
+/** Queda poco según el aviso que se puso, o ya está bajo cero. */
+export const convieneComprar = ({ stock, stock_minimo }: Insumo) =>
+  stock < 0 || (stock_minimo > 0 && stock <= stock_minimo)
+
 /** Insumos con su stock actual. `undefined` mientras se cargan. */
 export function useInsumos() {
   const [insumos, setInsumos] = useState<Insumo[]>()

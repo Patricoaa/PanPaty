@@ -2,13 +2,11 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { FormInsumo } from '../componentes/FormInsumo'
 import { type Articulo, FormMerma, type Merma } from '../componentes/FormMerma'
+import { Cargando, ErrorCarga, Hecho, MensajeError } from '../componentes/Mensajes'
 import { mostrarCantidad, mostrarCosto } from '../formato'
 import { supabase } from '../supabase'
-import { type Insumo, useInsumos } from '../useInsumos'
+import { convieneComprar, useInsumos } from '../useInsumos'
 import { useProductos } from '../useProductos'
-
-const convieneComprar = ({ stock, stock_minimo }: Insumo) =>
-  stock < 0 || (stock_minimo > 0 && stock <= stock_minimo)
 
 export function Inventario() {
   const { insumos, error: errorInsumos, cargar: cargarInsumos } = useInsumos()
@@ -46,8 +44,8 @@ export function Inventario() {
     <>
       <title>Inventario | PanPaty</title>
       <h1>Inventario</h1>
-      <p className="descripcion">Lo que queda de cada insumo. Toca uno para ver sus movimientos.</p>
-      {(errorInsumos || errorProductos) && <p role="alert">No se pudo cargar el inventario. Revisa tu conexión y recarga.</p>}
+      <p className="descripcion">Lo que queda de cada insumo. Toca uno para ver el detalle.</p>
+      {(errorInsumos || errorProductos) && <ErrorCarga>No se pudo cargar el inventario.</ErrorCarga>}
       <div className="acciones">
         <button onClick={() => setVentana('insumo')}>Nuevo insumo</button>
         {articulos.length > 0 && (
@@ -58,18 +56,19 @@ export function Inventario() {
       </div>
       <div role="status">
         {merma && (
-          <p className="resultado">
-            {merma.resumen}{' '}
-            <button className="enlace" onClick={() => deshacer(merma)}>
+          <Hecho>
+            <p>{merma.resumen}</p>
+            <button className="secundario" onClick={() => deshacer(merma)}>
               Deshacer
             </button>
-          </p>
+          </Hecho>
         )}
       </div>
       {errorDeshacer && (
-        <p role="alert">No se pudo deshacer. Revisa tu conexión e intenta de nuevo.</p>
+        <MensajeError>No se pudo deshacer. Revisa si tienes internet e intenta de nuevo.</MensajeError>
       )}
 
+      {!insumos && !errorInsumos && <Cargando />}
       {ordenados?.length === 0 && (
         <p className="vacio">Aún no hay insumos. Crea el primero, por ejemplo la harina.</p>
       )}
@@ -93,7 +92,7 @@ export function Inventario() {
       {ventana === 'insumo' && (
         <FormInsumo
           cerrar={() => setVentana(undefined)}
-          alGuardar={(id) => navegar(`/inventario/${id}`)}
+          alGuardar={(id) => navegar(`/inventario/${id}`, { state: { aviso: 'Insumo creado.' } })}
         />
       )}
       {ventana === 'merma' && (
@@ -103,6 +102,7 @@ export function Inventario() {
           alGuardar={(nueva) => {
             setVentana(undefined)
             setErrorDeshacer(false)
+            window.scrollTo(0, 0)
             setMerma(nueva)
             recargar()
           }}
