@@ -46,7 +46,7 @@ respaldos automáticos**.
 
 - **Empezar:** en **Inventario** crea cada insumo. Si ya tienes de él, ábrelo y toca **Corregir con conteo** para anotar cuánto hay.
 - **Comprar:** en **Compras > Anotar compra** pon cuánto compraste en total y cuánto pagaste. Suma al stock y actualiza el costo. Si te equivocaste, borra la compra y anótala de nuevo.
-- **Sacar:** abre el insumo y toca **Anotar salida** para mermas u otros usos. Lo que gastas al hornear se descuenta solo al anotar el horneado.
+- **Perder:** en **Inventario > Anotar pérdida o merma** elige un insumo o un producto listo para vender y pon cuánto se perdió. Si te equivocas, toca **Deshacer**. Ahí también se anotan otros usos. Lo que gastas al hornear se descuenta solo al anotar el horneado.
 
 ## Recetas y horneados
 

@@ -339,6 +339,18 @@ test('reintentar el mismo horneado no lo duplica', async () => {
   expect(await listas('Pan A')).toBe(10)
 })
 
+test('una merma descuenta lo listo para vender, y deshacerla lo devuelve', async () => {
+  const insumo = await crearInsumo('Harina merma')
+  const receta = await guardarReceta('Pan merma', 10, [[insumo, 100]])
+  await hornear(receta, 1, 10)
+  const [{ id }] = await miembro(`
+    insert into movimientos (producto_id, cantidad, motivo)
+      select id, -3, 'merma' from productos where nombre = 'Pan merma' returning id`)
+  expect(await listas('Pan merma')).toBe(7)
+  await miembro(`delete from movimientos where id = '${id}'`)
+  expect(await listas('Pan merma')).toBe(10)
+})
+
 test('una tanda perdida gasta los insumos y no suma unidades', async () => {
   const insumo = await crearInsumo('Harina B')
   const receta = await guardarReceta('Pan B', 10, [[insumo, 100]])

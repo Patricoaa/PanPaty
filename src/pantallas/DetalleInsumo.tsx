@@ -2,6 +2,7 @@ import { type FormEvent, useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { CampoCantidad, cantidadVacia, leerCantidad } from '../componentes/CampoCantidad'
 import { FormInsumo } from '../componentes/FormInsumo'
+import { FormMerma } from '../componentes/FormMerma'
 import { Ventana } from '../componentes/Ventana'
 import { mostrarCantidad, mostrarCosto, mostrarFecha } from '../formato'
 import { supabase } from '../supabase'
@@ -18,7 +19,7 @@ interface Movimiento {
 const MOTIVOS: Record<string, string> = {
   compra: 'Compra',
   horneado: 'Horneado',
-  merma: 'Merma',
+  merma: 'Pérdida o merma',
   salida: 'Uso u otra salida',
   ajuste: 'Corrección por conteo',
 }
@@ -31,7 +32,7 @@ export function DetalleInsumo() {
   const navegar = useNavigate()
   const [insumo, setInsumo] = useState<Insumo>()
   const [movimientos, setMovimientos] = useState<Movimiento[]>([])
-  const [ventana, setVentana] = useState<'salida' | 'conteo' | 'editar'>()
+  const [ventana, setVentana] = useState<'merma' | 'conteo' | 'editar'>()
   const [error, setError] = useState('')
 
   const cargar = useCallback(async () => {
@@ -93,7 +94,7 @@ export function DetalleInsumo() {
             </p>
           )}
           <div className="acciones">
-            <button onClick={() => setVentana('salida')}>Anotar salida</button>
+            <button onClick={() => setVentana('merma')}>Anotar pérdida o merma</button>
             <button className="secundario" onClick={() => setVentana('conteo')}>
               Corregir con conteo
             </button>
@@ -135,7 +136,13 @@ export function DetalleInsumo() {
             <p className="vacio">Se muestran los últimos {ULTIMOS}.</p>
           )}
 
-          {ventana === 'salida' && <Salida insumo={insumo} cerrar={cerrar} listo={listo} />}
+          {ventana === 'merma' && (
+            <FormMerma
+              articulos={[{ tipo: 'insumo', ...insumo }]}
+              cerrar={cerrar}
+              alGuardar={listo}
+            />
+          )}
           {ventana === 'conteo' && <Conteo insumo={insumo} cerrar={cerrar} listo={listo} />}
           {ventana === 'editar' && <FormInsumo insumo={insumo} cerrar={cerrar} alGuardar={listo} />}
         </>
@@ -148,58 +155,6 @@ interface PropsVentana {
   insumo: Insumo
   cerrar: () => void
   listo: () => void
-}
-
-function Salida({ insumo, cerrar, listo }: PropsVentana) {
-  const [cantidad, setCantidad] = useState(() => cantidadVacia(insumo.unidad))
-  const [motivo, setMotivo] = useState('merma')
-  const [nota, setNota] = useState('')
-  const [error, setError] = useState('')
-  const [guardando, setGuardando] = useState(false)
-
-  async function guardar(evento: FormEvent) {
-    evento.preventDefault()
-    const valor = leerCantidad(cantidad, insumo.unidad)
-    if (!valor) return setError('Escribe cuánto salió, por ejemplo 2 o 0,5.')
-    if (valor > insumo.stock) {
-      const queda = mostrarCantidad(insumo.stock, insumo.unidad)
-      return setError(`Según la app queda ${queda}. Si hay más, corrige primero con un conteo.`)
-    }
-    setError('')
-    setGuardando(true)
-    const { error } = await supabase
-      .from('movimientos')
-      .insert({ insumo_id: insumo.id, cantidad: -valor, motivo, nota: nota.trim() || null })
-    setGuardando(false)
-    if (error) setError(SIN_CONEXION)
-    else listo()
-  }
-
-  return (
-    <Ventana titulo={`Salida de ${insumo.nombre}`} cerrar={cerrar}>
-      <form onSubmit={guardar}>
-        <CampoCantidad
-          etiqueta="Cuánto salió"
-          unidad={insumo.unidad}
-          valor={cantidad}
-          cambiar={setCantidad}
-        />
-        <label>
-          Motivo
-          <select value={motivo} onChange={(e) => setMotivo(e.target.value)}>
-            <option value="merma">Merma: se perdió, venció o cayó</option>
-            <option value="salida">Uso u otra salida</option>
-          </select>
-        </label>
-        <label>
-          Nota (opcional)
-          <input value={nota} onChange={(e) => setNota(e.target.value)} />
-        </label>
-        {error && <p role="alert">{error}</p>}
-        <Botones guardando={guardando} cerrar={cerrar} />
-      </form>
-    </Ventana>
-  )
 }
 
 function Conteo({ insumo, cerrar, listo }: PropsVentana) {

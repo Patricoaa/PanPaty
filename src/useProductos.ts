@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
 
 export interface Producto {
@@ -15,17 +15,18 @@ export function useProductos() {
   const [productos, setProductos] = useState<Producto[]>()
   const [error, setError] = useState(false)
 
-  useEffect(() => {
-    async function cargar() {
-      const { data, error } = await supabase
-        .from('productos_con_stock')
-        .select('id, nombre, precio_venta, stock')
-        .order('nombre')
-      setError(error !== null)
-      if (data) setProductos(data)
-    }
-    cargar()
+  const cargar = useCallback(async () => {
+    const { data, error } = await supabase
+      .from('productos_con_stock')
+      .select('id, nombre, precio_venta, stock')
+      .order('nombre')
+    setError(error !== null)
+    if (data) setProductos(data)
   }, [])
 
-  return { productos, error }
+  useEffect(() => {
+    cargar()
+  }, [cargar])
+
+  return { productos, error, cargar }
 }
