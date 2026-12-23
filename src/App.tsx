@@ -8,7 +8,7 @@ import {
   useLocation,
   useNavigationType,
 } from 'react-router'
-import { areas } from './areas'
+import { areas, Dibujo } from './areas'
 import { Icono } from './componentes/Icono'
 import { Aviso, Cargando } from './componentes/Mensajes'
 import { Compras } from './pantallas/Compras'
@@ -74,9 +74,7 @@ function Marco({ miCorreo }: { miCorreo?: string }) {
       <nav className="menu" aria-label="Menú principal">
         {areas.map((area) => (
           <NavLink key={area.ruta} to={area.ruta}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              {area.icono}
-            </svg>
+            <Dibujo area={area.ruta} />
             {area.nombre}
           </NavLink>
         ))}

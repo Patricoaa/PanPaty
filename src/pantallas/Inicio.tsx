@@ -1,19 +1,20 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { areas } from '../areas'
+import { Dibujo } from '../areas'
 import { Confirmar } from '../componentes/Confirmar'
 import { Cargando, ErrorCarga } from '../componentes/Mensajes'
-import { mostrarCantidad, mostrarPesos } from '../formato'
+import { Panes } from '../componentes/Panes'
+import { mostrarPesos } from '../formato'
 import { salir } from '../supabase'
 import { useClientes } from '../useClientes'
 import { convieneComprar, useInsumos } from '../useInsumos'
 import { useProductos } from '../useProductos'
 
-// Lo que se hace todos los días, a un toque de abrir la app.
+// Lo que se hace todos los días. Vender va primero y más grande.
 const TAREAS = [
-  { area: '/ventas', ruta: '/ventas/nueva', texto: 'Anotar venta' },
-  { area: '/horneados', ruta: '/horneados/nuevo', texto: 'Anotar horneado' },
-  { area: '/compras', ruta: '/compras/nueva', texto: 'Anotar compra' },
+  { area: '/ventas', ruta: '/ventas/nueva', hecho: 'Vendí', tarea: 'Anotar venta' },
+  { area: '/horneados', ruta: '/horneados/nuevo', hecho: 'Horneé', tarea: 'Anotar horneado' },
+  { area: '/compras', ruta: '/compras/nueva', hecho: 'Compré', tarea: 'Anotar compra' },
 ]
 
 export function Inicio() {
@@ -24,55 +25,61 @@ export function Inicio() {
 
   const deuda = clientes?.reduce((suma, c) => suma + c.deuda, 0) ?? 0
   const porComprar = insumos?.filter(convieneComprar) ?? []
+  const listos = productos?.filter(({ stock }) => stock > 0)
   const cargado = clientes && insumos && productos
   const conError = errorClientes || errorInsumos || errorProductos
 
   return (
     <>
       <title>Inicio | PanPaty</title>
-      <h1>¿Qué quieres hacer?</h1>
+      {/* El cartel que se cuelga afuera, con lo que hay de verdad. */}
+      <section className="cartel">
+        {listos?.length === 0 ? (
+          <h1 className="agotado">No hay pan</h1>
+        ) : (
+          <h1>Hay pan</h1>
+        )}
+        {listos && listos.length > 0 && <Panes />}
+        {listos?.length === 0 && <p>Cuando hornees, anótalo y aparecerá aquí.</p>}
+        <ul>
+          {listos?.map(({ id, nombre, stock }) => (
+            <li key={id}>
+              <strong>{stock.toLocaleString('es-CL')}</strong> {nombre}
+            </li>
+          ))}
+        </ul>
+      </section>
+      {conError && <ErrorCarga>No se pudieron cargar los datos.</ErrorCarga>}
+      {!cargado && !conError && <Cargando />}
+
+      <h2>¿Qué hiciste?</h2>
       <ul className="tareas">
-        {TAREAS.map(({ area, ruta, texto }) => (
+        {TAREAS.map(({ area, ruta, hecho, tarea }) => (
           <li key={ruta}>
             <Link to={ruta}>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                {areas.find((a) => a.ruta === area)?.icono}
-              </svg>
-              {texto}
+              <Dibujo area={area} />
+              <span>
+                <strong>{hecho}</strong>
+                <small>{tarea}</small>
+              </span>
             </Link>
           </li>
         ))}
       </ul>
 
-      <h2>Cómo va todo</h2>
-      {conError && <ErrorCarga>No se pudieron cargar los datos.</ErrorCarga>}
-      {!cargado && !conError && <Cargando />}
       {cargado && (
-        <ul className="lista">
+        <ul className="lista pendientes">
           <li>
             <Link to="/ventas" className="fila">
               <span>Te deben</span>
               <span className="cifra">{deuda > 0 ? mostrarPesos(deuda) : 'Nada'}</span>
             </Link>
           </li>
-          {productos.map(({ id, nombre, stock }) => (
-            <li key={id}>
-              <Link to="/horneados" className="fila">
-                <span>
-                  {nombre}
-                  <small>Listo para vender</small>
-                </span>
-                <span className="cifra">{mostrarCantidad(stock, 'un')}</span>
-              </Link>
-            </li>
-          ))}
           <li>
             <Link to="/inventario" className="fila">
               <span>
-                Conviene comprar
-                <small className={porComprar.length > 0 ? 'aviso' : undefined}>
-                  {porComprar.map(({ nombre }) => nombre).join(', ') || 'Nada por ahora'}
-                </small>
+                Falta comprar
+                <small>{porComprar.map(({ nombre }) => nombre).join(', ') || 'Nada por ahora'}</small>
               </span>
             </Link>
           </li>
