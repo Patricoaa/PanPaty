@@ -657,3 +657,43 @@ test('quien no es miembro no ve las ganancias', async () => {
   expect(await como('authenticated', EXTRANO, sql)).toMatchObject([{ ventas: 0, vendido: 0, costo: 0 }])
   await expect(como('anon', '', sql)).rejects.toThrow(/permission denied/)
 })
+
+const aparte = async (desde: string, hasta: string) =>
+  (
+    await miembro(`select compras, comprado::int, perdido::int, perdido_sin_costo
+      from reporte_ganancias('${desde}', '${hasta}')`)
+  )[0]
+
+const perder = (de: 'insumo_id' | 'producto_id', id: string, cantidad: number, fecha: string) =>
+  miembro(`insert into movimientos (fecha, ${de}, cantidad, motivo)
+    values ('${fecha}', '${id}', ${-cantidad}, 'merma')`)
+
+test('el reporte suma aparte lo comprado y lo perdido, sin cambiar la ganancia', async () => {
+  const harina = await crearInsumo('Harina P1')
+  const receta = await guardarReceta('Pan P1', 10, [[harina, 1000]])
+  const pan = await productoDe(receta)
+  await comprar('2036-01-01', [harina, 5000, 10000])
+  await comprar('2036-01-31', [harina, 1000, 2000])
+  await comprar('2036-02-01', [harina, 1000, 2000])
+  await hornearEl('2036-01-02', receta, 1, 10)
+  await vender({ pagado: 1500, fecha: '2036-01-03' }, [pan, 5, 300])
+
+  // 100 g de harina a $2, 3 panes a $200 y una tanda quemada entera.
+  await perder('insumo_id', harina, 100, '2036-01-04')
+  await perder('producto_id', pan, 3, '2036-01-04')
+  await hornearEl('2036-01-05', receta, 1, 0)
+  await perder('producto_id', pan, 1, '2036-02-01')
+
+  expect(await aparte('2036-01-01', '2036-02-01')).toEqual({
+    compras: 2, comprado: 12000, perdido: 200 + 600 + 2000, perdido_sin_costo: [],
+  })
+  expect(await ganancias('2036-01-01', '2036-02-01')).toMatchObject({ vendido: 1500, costo: 1000 })
+})
+
+test('avisa de qué pérdidas no se sabe el costo', async () => {
+  const insumo = await crearInsumo('Azúcar P2')
+  await perder('insumo_id', insumo, 100, '2037-01-04')
+  expect(await aparte('2037-01-01', '2037-02-01')).toEqual({
+    compras: 0, comprado: 0, perdido: 0, perdido_sin_costo: ['Azúcar P2'],
+  })
+})

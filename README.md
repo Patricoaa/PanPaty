@@ -78,7 +78,7 @@ pide anotar la compra a mano.
 
 ## Ganancias
 
-En **Inicio > Cuánto ganaste** se ve lo vendido menos lo que costaron sus insumos, por mes, por año o entre dos fechas. No se guarda: se calcula cada vez, así que corregir una venta o un horneado también corrige la ganancia.
+En **Inicio > Cuánto ganaste** se ve lo vendido menos lo que costaron sus insumos, por mes, por año o entre dos fechas. Debajo, aparte, se ven las compras y las mermas de esas fechas. No se guarda: se calcula cada vez, así que corregir una venta o un horneado también corrige la ganancia.
 
 ## Qué se guarda
 
@@ -107,7 +107,8 @@ aceptado no se ve ni se cambia nada.
 - El costo de una receta son solo sus insumos, sin gas, luz ni trabajo.
 - La ganancia cuenta las ventas el día en que se hicieron, aunque falte cobrarlas.
 - Cada unidad vendida cuesta lo que costó en el último horneado anterior a la venta. Si no hay, vale el siguiente, y si nunca se horneó, la receta con los costos de hoy.
-- La ganancia no resta gas, luz, arriendo, trabajo, mermas ni insumos comprados que aún no se usan.
+- La ganancia no resta gas, luz, arriendo ni trabajo. Las compras y las mermas del período se muestran aparte y no la cambian.
+- Lo que se perdió incluye los horneados de los que no salió nada. Un insumo perdido vale su costo promedio de hoy.
 - Cambiar una receta no altera los horneados ya anotados. Una receta con horneados no se puede borrar.
 - Un horneado se puede guardar aunque no alcancen los insumos, porque el pan ya se hizo. La app avisa y el insumo queda bajo cero hasta anotar la compra que falta.
 - Una salida anotada a mano no puede ser mayor que el stock que muestra la app; si hay más, se corrige con un conteo.

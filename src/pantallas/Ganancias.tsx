@@ -13,6 +13,10 @@ interface Reporte {
   por_cobrar: number
   costo: number
   sin_costo: string[]
+  compras: number
+  comprado: number
+  perdido: number
+  perdido_sin_costo: string[]
 }
 
 type Tipo = 'mes' | 'anio' | 'dias'
@@ -82,7 +86,21 @@ export function Ganancias() {
       )}
       {error && <ErrorCarga>No se pudo calcular la ganancia.</ErrorCarga>}
       {periodo && !reporte && !error && <Cargando />}
-      {periodo && reporte && <Resultado {...reporte} />}
+      {periodo && reporte && (
+        <>
+          <Resultado {...reporte} />
+          <Aparte {...reporte} />
+          <h2>Qué cuenta la ganancia</h2>
+          <p className="explicacion">
+            Suma todo lo que vendiste, aunque todavía no te lo paguen. Le resta la harina y los demás
+            insumos que llevaba lo vendido.
+          </p>
+          <p className="explicacion">
+            <strong>No resta</strong> el gas, la luz, el arriendo ni tu trabajo, porque no se anotan
+            en la app.
+          </p>
+        </>
+      )}
     </>
   )
 }
@@ -142,16 +160,37 @@ function Resultado({ ventas, vendido, por_cobrar, costo, sin_costo }: Reporte) {
           compra de sus insumos.
         </p>
       )}
+    </>
+  )
+}
 
-      <h2>Qué cuenta este número</h2>
-      <p className="explicacion">
-        Suma todo lo que vendiste, aunque todavía no te lo paguen. Le resta la harina y los demás
-        insumos que llevaba lo vendido.
-      </p>
-      <p className="explicacion">
-        <strong>No resta</strong> el gas, la luz, el arriendo ni tu trabajo, porque no se anotan en
-        la app. Tampoco lo que se perdió ni lo que compraste y aún no usas.
-      </p>
+/** Lo que también pasó en esas fechas y no entra en la ganancia. */
+function Aparte({ compras, comprado, perdido, perdido_sin_costo }: Reporte) {
+  return (
+    <>
+      <h2>Compras y mermas</h2>
+      <p className="explicacion">Van aparte: no cambian la ganancia.</p>
+      <ul className="lista">
+        <li className="fila">
+          <span>
+            Compraste
+            <small>{compras === 1 ? '1 compra' : `${compras.toLocaleString('es-CL')} compras`}</small>
+          </span>
+          <span className="cifra">{mostrarPesos(comprado)}</span>
+        </li>
+        <li className="fila">
+          <span>
+            Se perdió
+            <small>Mermas y horneados que no salieron</small>
+          </span>
+          <span className="cifra">{mostrarPesos(perdido)}</span>
+        </li>
+      </ul>
+      {perdido_sin_costo.length > 0 && (
+        <p className="aviso sin-costo">
+          Se perdió más que eso: falta saber cuánto cuesta {perdido_sin_costo.join(', ')}.
+        </p>
+      )}
     </>
   )
 }
