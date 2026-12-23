@@ -7,8 +7,8 @@ las personas ven los mismos datos.
 Cada persona se registra y entra con su cuenta de Google, sin contraseñas nuevas. En Android se instala
 desde Chrome y queda con su ícono, como cualquier otra app.
 
-**Estado:** ya funcionan Compras, Inventario de insumos, Recetas y Horneados.
-Ventas todavía no se puede usar.
+**Estado:** ya funcionan las cinco áreas: Inventario, Recetas, Horneados, Ventas y
+Compras.
 
 ## Dejarla funcionando (una sola vez)
 
@@ -54,6 +54,13 @@ respaldos automáticos**.
 - **Hornear:** en **Horneados > Anotar horneado** pon cuántas tandas hiciste y cuántas unidades salieron de verdad. Descuenta los insumos y suma las unidades a **Listo para vender**.
 - **Corregir:** si te equivocaste, borra el horneado y anótalo de nuevo. Los insumos vuelven al inventario.
 
+## Ventas y cobranza
+
+- **Vender:** en **Ventas > Anotar venta** elige el producto y cuántas unidades. El precio viene de la receta y se puede cambiar en esa venta. Descuenta las unidades de **Listo para vender**.
+- **Vender fiado:** en **Pago** elige si pagó una parte o queda debiendo todo, y quién es el cliente.
+- **Cobrar:** en **Ventas > Por cobrar** toca a la persona y luego **Anotar pago**. El pago cubre primero su venta más antigua.
+- **Corregir:** borra la venta o el pago y anótalo de nuevo. Al borrar una venta también se borra lo que se pagó de ella.
+
 ## Qué se guarda
 
 | Área | Tablas | Cómo funciona |
@@ -61,7 +68,7 @@ respaldos automáticos**.
 | Inventario | `insumos`, `productos`, `movimientos` | El stock es la suma de entradas y salidas. No se guarda aparte, así siempre se puede saber de dónde salió. |
 | Recetas | `recetas`, `receta_ingredientes` | Cada receta hace un producto, con su mismo nombre, y dice cuántas unidades rinde. |
 | Horneados | `horneados` | Cada horneado saca insumos y suma producto. Guarda el costo de los insumos al anotarlo. |
-| Ventas | `clientes`, `ventas`, `venta_lineas`, `pagos` | Lo que deben es el total de la venta menos sus pagos. |
+| Ventas | `clientes`, `ventas`, `venta_lineas`, `pagos` | Lo que deben es el total de la venta menos sus pagos. Un pago que cubre varias ventas guarda una fila por cada una, con el mismo `abono_id`. |
 | Compras | `compras`, `compra_lineas` | Cada compra suma insumos y actualiza su costo. |
 
 `miembros` guarda a las personas registradas y si ya fueron aceptadas. Sin estar
@@ -74,7 +81,10 @@ aceptado no se ve ni se cambia nada.
 - El costo de un insumo es el promedio de lo que queda guardado: cada compra se mezcla con el stock que había ese día. Si tienes 10 kg a $1.000 y compras 10 kg a $1.400, queda en $1.200 por kg.
 - Lo que ya tenías antes de usar la app toma el costo de la primera compra. Lo recibido gratis no cambia el costo.
 - El costo es lo que se pagó en total, con IVA.
-- Lo que se hornea se cuenta y se vende por unidad.
+- Lo que se hornea se cuenta y se vende por unidad. Cada formato de distinto tamaño va como su propia receta.
+- Se aceptan pagos parciales, y un pago no puede ser mayor que la deuda.
+- Una venta que queda debiendo necesita un cliente; una pagada, no.
+- Una venta se puede guardar aunque no alcancen las unidades. La app avisa y el producto queda bajo cero hasta anotar el horneado que falta.
 - El costo de una receta son solo sus insumos, sin gas, luz ni trabajo.
 - Cambiar una receta no altera los horneados ya anotados. Una receta con horneados no se puede borrar.
 - Un horneado se puede guardar aunque no alcancen los insumos, porque el pan ya se hizo. La app avisa y el insumo queda bajo cero hasta anotar la compra que falta.
@@ -97,4 +107,4 @@ vez y luego `npm run dev`. Ojo: usa la misma base de datos que la app publicada.
 - `npm test` prueba la base de datos y sus permisos, sin necesitar Supabase.
 - Los cambios a la base de datos van en un archivo nuevo dentro de `supabase/migrations/`.
 - `npm run build` revisa los tipos y deja la app lista para publicar en `dist/`.
-- El menú sale de `src/areas.tsx`. Al construir un área, quita su `provisoria` ahí y agrega sus rutas en `src/App.tsx`.
+- El menú sale de `src/areas.tsx`. Las rutas de cada área están en `src/App.tsx`.
