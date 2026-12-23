@@ -9,7 +9,7 @@ import {
   useNavigationType,
 } from 'react-router'
 import { areas, Dibujo } from './areas'
-import { Icono } from './componentes/Icono'
+import { Cuenta } from './componentes/Cuenta'
 import { Aviso, Cargando } from './componentes/Mensajes'
 import { Compras } from './pantallas/Compras'
 import { DetalleCliente } from './pantallas/DetalleCliente'
@@ -65,10 +65,7 @@ function Marco({ miCorreo }: { miCorreo?: string }) {
     <div className={esFormulario ? 'app formulario' : 'app'}>
       <header className="marca">
         PanPaty
-        <NavLink to="/inicio">
-          <Icono nombre="inicio" />
-          Inicio
-        </NavLink>
+        {pathname === '/inicio' && <Cuenta correo={miCorreo} />}
       </header>
 
       <nav className="menu" aria-label="Menú principal">

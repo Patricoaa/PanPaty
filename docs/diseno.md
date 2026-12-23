@@ -7,8 +7,8 @@ explique. Los valores están al inicio de `src/estilos.css`.
 ## La idea
 
 En los barrios de Chile, el pan amasado se anuncia con un cartel pintado a mano:
-«Hay pan amasado». La app es ese cartel. Al abrirla dice **Hay pan** y cuánto queda, y
-si no queda, dice **No hay pan**.
+«Hay pan amasado». La app toma su forma de ese cartel: el título de
+Inicio va pintado igual, y el resumen dice **Hay pan** y cuánto queda, o **No hay pan**.
 
 De ahí sale todo lo demás: colores planos de pintura, letras gruesas de letrero,
 franjas de lado a lado y esquinas rectas. No hay tarjetas redondeadas, sombras suaves
@@ -17,7 +17,7 @@ ni degradados. La única sombra es la del letrero de Inicio.
 ## Reglas
 
 1. **El color dice una sola cosa.** Azul es para actuar. Amarillo marca dónde estás y qué elegiste. Rojo es para errores y para borrar. Siempre va con un texto, un ícono o una forma, nunca solo.
-2. **Nada de letra chica.** El texto normal mide 19 px y el secundario, 16,6 px. Solo el menú de abajo baja de eso, para que quepan los cinco nombres. Los tamaños van en `rem`, así crecen si el teléfono tiene la letra agrandada.
+2. **Nada de letra chica.** El texto normal mide 19 px y el secundario, 16,6 px. Solo el menú de abajo baja de eso, para que quepan los seis nombres. Los tamaños van en `rem`, así crecen si el teléfono tiene la letra agrandada.
 3. **Todo lo que se toca mide al menos 57 px de alto.**
 4. **Las opciones están a la vista.** Hasta cinco se muestran como botones; con más, en una lista.
 5. **Cada acción responde.** Al guardar o borrar aparece bajo el título una franja verde que se queda ahí, sin contar segundos.
