@@ -1,5 +1,4 @@
--- Base de datos de PanPaty. Se ejecuta una sola vez en un proyecto nuevo de
--- Supabase: SQL Editor > pegar todo > Run.
+-- Base de datos de PanPaty: tablas de las cinco áreas y permisos.
 --
 -- Cantidades: siempre en la unidad del insumo (gramos, mililitros o unidades).
 -- Dinero: en pesos. Totales y precios son enteros; el costo por gramo o

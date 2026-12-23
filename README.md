@@ -4,40 +4,46 @@ App web pequeña para llevar una amasandería: inventario, recetas, horneados,
 ventas con cobranza y compras. Se usa desde el celular o el computador, y todas
 las personas ven los mismos datos.
 
-**Estado:** esta es la base. Ya están el menú, el inicio de sesión y la base de
+Se entra con una cuenta de Google, sin contraseñas nuevas. En Android se instala
+desde Chrome y queda con su ícono, como cualquier otra app.
+
+**Estado:** esta es la base. Ya están el menú, la entrada con Google y la base de
 datos. Todavía no se puede anotar nada: cada área se construye por separado.
 
-## Verla en tu computador
+## Dejarla funcionando (una sola vez)
 
-Necesitas [Node.js](https://nodejs.org) 22.22 o más nuevo. En la carpeta del proyecto:
+La base de datos ya está creada en Supabase. Faltan tres cosas:
 
-```sh
-npm install
-npm run dev
-```
+1. **Google.** En [Google Cloud](https://console.cloud.google.com/auth/clients) crea un proyecto y un cliente de tipo **Web application**. En **Authorized redirect URIs** pon:
 
-Abre la dirección que aparece como `Local`. Para verla en el celular, conéctalo
-al mismo wifi y abre la que aparece como `Network`. Sin los pasos siguientes
-puedes recorrer la app, pero no guarda datos.
-
-## Conectar la base de datos (una sola vez)
-
-1. Crea una cuenta y un proyecto en [Supabase](https://supabase.com). El plan gratis alcanza para empezar.
-2. En **SQL Editor**, pega todo el contenido de [`supabase/esquema.sql`](supabase/esquema.sql) y presiona **Run**.
-3. En **Authentication**, desactiva la opción que permite que gente nueva se registre (**Allow new users to sign up**).
-4. En **Authentication > Users**, agrega a cada persona con su correo y una contraseña.
-5. Vuelve a **SQL Editor** y dales permiso para ver los datos. Repite este paso cada vez que agregues a alguien, revisando antes que en **Users** solo haya gente tuya:
-
-   ```sql
-   insert into public.miembros select id from auth.users on conflict do nothing;
+   ```
+   https://sdfezfrxrnjkxarbixax.supabase.co/auth/v1/callback
    ```
 
-6. Copia `.env.example` con el nombre `.env.local` y complétalo con la dirección (URL) y la clave **publishable** de tu proyecto. Están en el botón **Connect**. No uses la clave secreta.
-7. Detén la app y ejecuta `npm run dev` otra vez. Ahora pedirá correo y contraseña.
+   En **Audience** elige **External** y publica la app; si queda en pruebas, solo entran los correos de prueba.
 
-Sobre el [plan gratis](https://supabase.com/pricing) (revisado en diciembre de 2026):
-incluye 500 MB, pausa el proyecto tras una semana sin uso y **no hace respaldos
-automáticos**.
+2. **Supabase.** En [Authentication > Providers > Google](https://supabase.com/dashboard/project/sdfezfrxrnjkxarbixax/auth/providers) activa Google y pega el Client ID y el Client Secret. En [URL Configuration](https://supabase.com/dashboard/project/sdfezfrxrnjkxarbixax/auth/url-configuration) pon `https://patricoaa.github.io/PanPaty/` como **Site URL** y agrega `http://localhost:5173/` en **Redirect URLs**.
+
+3. **Publicación.** En [Settings > Pages](https://github.com/Patricoaa/PanPaty/settings/pages) del repositorio elige **GitHub Actions** como origen. Desde ahí, cada cambio que llegue a `main` se publica en <https://patricoaa.github.io/PanPaty/>.
+
+## Dar o quitar permiso a alguien
+
+Solo entran los correos de Google que estén en la lista `miembros`. En el **SQL
+Editor** de Supabase, con el correo en minúsculas:
+
+```sql
+insert into public.miembros (correo) values ('persona@gmail.com');
+delete from public.miembros where correo = 'persona@gmail.com';
+```
+
+## Instalarla en Android
+
+Abre <https://patricoaa.github.io/PanPaty/> en Chrome, toca el menú de tres puntos y
+elige **Agregar a la pantalla principal** o **Instalar app**.
+
+El [plan gratis de Supabase](https://supabase.com/pricing) (revisado en diciembre de
+2026) incluye 500 MB, pausa el proyecto tras una semana sin uso y **no hace
+respaldos automáticos**.
 
 ## Qué se guarda
 
@@ -49,8 +55,8 @@ automáticos**.
 | Ventas | `clientes`, `ventas`, `venta_lineas`, `pagos` | Lo que deben es el total de la venta menos sus pagos. |
 | Compras | `compras`, `compra_lineas` | Cada compra sumará insumos y actualizará su costo. |
 
-`miembros` es la lista de personas con permiso. Sin estar en ella no se ve ni se
-cambia nada, aunque se tenga cuenta.
+`miembros` es la lista de correos con permiso. Sin estar en ella no se ve ni se
+cambia nada, aunque se entre con Google.
 
 ### Supuestos por confirmar
 
@@ -68,6 +74,10 @@ cambia nada, aunque se tenga cuenta.
 
 ## Para desarrollar
 
+Necesitas [Node.js](https://nodejs.org) 22.22 o más nuevo. Ejecuta `npm install` una
+vez y luego `npm run dev`. Ojo: usa la misma base de datos que la app publicada.
+
 - `npm test` prueba la base de datos y sus permisos, sin necesitar Supabase.
+- Los cambios a la base de datos van en un archivo nuevo dentro de `supabase/migrations/`.
 - `npm run build` revisa los tipos y deja la app lista para publicar en `dist/`.
 - El menú sale de `src/areas.tsx`. Al construir un área, reemplaza su `PantallaArea` en `src/App.tsx`.

@@ -20,7 +20,7 @@ export function PantallaArea({ area }: { area: Area }) {
         </ul>
       </section>
 
-      {supabase && <Contador key={area.tabla} area={area} />}
+      <Contador key={area.tabla} area={area} />
     </>
   )
 }
@@ -32,7 +32,7 @@ function Contador({ area }: { area: Area }) {
   useEffect(() => {
     let vigente = true
     async function contar() {
-      const { count, error } = await supabase!
+      const { count, error } = await supabase
         .from(area.tabla)
         .select('*', { count: 'exact', head: true })
       if (!vigente) return

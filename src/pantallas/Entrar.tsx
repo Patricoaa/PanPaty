@@ -1,45 +1,32 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
-import { type FormEvent, useState } from 'react'
+import { useState } from 'react'
+import { supabase } from '../supabase'
 
-export function Entrar({ supabase }: { supabase: SupabaseClient }) {
-  const [error, setError] = useState('')
-  const [enviando, setEnviando] = useState(false)
+// Google o Supabase vuelven con "?error=" si algo falla o la persona cancela.
+const volvioConError = new URLSearchParams(location.search).has('error')
 
-  async function entrar(evento: FormEvent<HTMLFormElement>) {
-    evento.preventDefault()
-    const datos = new FormData(evento.currentTarget)
-    setError('')
-    setEnviando(true)
-    const { error } = await supabase.auth.signInWithPassword({
-      email: String(datos.get('correo')),
-      password: String(datos.get('clave')),
+export function Entrar() {
+  const [error, setError] = useState(volvioConError)
+
+  async function entrar() {
+    setError(false)
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: location.origin + location.pathname,
+        // Deja elegir la cuenta en vez de entrar siempre con la última.
+        queryParams: { prompt: 'select_account' },
+      },
     })
-    setEnviando(false)
-    if (error) {
-      setError(
-        error.code === 'invalid_credentials'
-          ? 'El correo o la contraseña no coinciden. Revísalos e intenta de nuevo.'
-          : 'No se pudo entrar. Revisa tu conexión a internet e intenta de nuevo.',
-      )
-    }
+    if (error) setError(true)
   }
 
   return (
     <main className="entrar">
       <title>Entrar | PanPaty</title>
       <h1>PanPaty</h1>
-      <form onSubmit={entrar}>
-        <label>
-          Correo
-          <input name="correo" type="email" autoComplete="username" required />
-        </label>
-        <label>
-          Contraseña
-          <input name="clave" type="password" autoComplete="current-password" required />
-        </label>
-        {error && <p role="alert">{error}</p>}
-        <button disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</button>
-      </form>
+      <p>Entra una vez con tu cuenta de Google. Este aparato te recordará.</p>
+      {error && <p role="alert">No se pudo entrar. Intenta de nuevo.</p>}
+      <button onClick={entrar}>Entrar con Google</button>
     </main>
   )
 }

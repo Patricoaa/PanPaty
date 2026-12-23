@@ -10,17 +10,15 @@ export function App() {
   const sesion = useSesion()
 
   if (sesion === undefined) return null
-  if (supabase && !sesion) return <Entrar supabase={supabase} />
+  if (!sesion) return <Entrar />
 
   return (
     <HashRouter>
       <div className="app">
         <header className="marca">
           PanPaty
-          {supabase && (
-            // "local": cierra la sesión solo en este aparato.
-            <button onClick={() => supabase?.auth.signOut({ scope: 'local' })}>Salir</button>
-          )}
+          {/* "local": cierra la sesión solo en este aparato. */}
+          <button onClick={() => supabase.auth.signOut({ scope: 'local' })}>Salir</button>
         </header>
 
         <nav className="menu" aria-label="Menú principal">
@@ -35,13 +33,7 @@ export function App() {
         </nav>
 
         <main>
-          {!supabase && (
-            <p className="aviso">
-              Falta conectar la base de datos. Puedes recorrer la app, pero nada se guardará. Los
-              pasos están en el README.
-            </p>
-          )}
-          {sesion && <AvisoSinPermiso usuarioId={sesion.user.id} />}
+          <AvisoSinPermiso correo={sesion.user.email} />
           <Routes>
             {areas.map((area) => (
               <Route key={area.ruta} path={area.ruta} element={<PantallaArea area={area} />} />
@@ -55,28 +47,29 @@ export function App() {
 }
 
 /** Sin este aviso, quien no es miembro vería la app vacía sin saber por qué. */
-function AvisoSinPermiso({ usuarioId }: { usuarioId: string }) {
+function AvisoSinPermiso({ correo }: { correo?: string }) {
   const [sinPermiso, setSinPermiso] = useState(false)
 
   useEffect(() => {
     let vigente = true
-    supabase!
+    // La lista de miembros solo la ven los miembros: si llega vacía, no lo es.
+    supabase
       .from('miembros')
-      .select('usuario_id')
-      .eq('usuario_id', usuarioId)
+      .select('correo')
+      .limit(1)
       .then(({ data }) => {
         if (vigente) setSinPermiso(data?.length === 0)
       })
     return () => {
       vigente = false
     }
-  }, [usuarioId])
+  }, [correo])
 
   return (
     sinPermiso && (
       <p className="aviso">
-        Tu cuenta existe, pero aún no tiene permiso para ver los datos. Pide a quien administra
-        PanPaty que te agregue.
+        El correo {correo} no tiene permiso para ver los datos. Pide a quien administra PanPaty que
+        lo agregue, o sal y entra con otro.
       </p>
     )
   )

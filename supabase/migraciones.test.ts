@@ -1,27 +1,36 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 import { beforeAll, expect, test } from 'vitest'
 
 const MIEMBRO = '00000000-0000-0000-0000-000000000001'
 const EXTRANO = '00000000-0000-0000-0000-000000000002'
+const IMPOSTOR = '00000000-0000-0000-0000-000000000003'
+const MIGRACIONES = new URL('./migrations/', import.meta.url)
 
 const pg = new PGlite()
 
 beforeAll(async () => {
-  // Lo mínimo que Supabase ya trae y que el esquema necesita.
+  // Lo mínimo que Supabase ya trae y que las migraciones necesitan.
   await pg.exec(`
     create role anon;
     create role authenticated;
     create schema auth;
     create table auth.users (id uuid primary key);
+    create table auth.identities (user_id uuid, provider text, email text);
     create function auth.uid() returns uuid language sql stable
       as $$ select nullif(current_setting('prueba.uid', true), '')::uuid $$;
     grant usage on schema auth to anon, authenticated;
   `)
-  await pg.exec(readFileSync(new URL('./esquema.sql', import.meta.url), 'utf8'))
+  for (const archivo of readdirSync(MIGRACIONES).sort()) {
+    await pg.exec(readFileSync(new URL(archivo, MIGRACIONES), 'utf8'))
+  }
   await pg.exec(`
-    insert into auth.users values ('${MIEMBRO}'), ('${EXTRANO}');
-    insert into public.miembros values ('${MIEMBRO}');
+    insert into auth.users values ('${MIEMBRO}'), ('${EXTRANO}'), ('${IMPOSTOR}');
+    insert into auth.identities values
+      ('${MIEMBRO}', 'google', 'Paty@ejemplo.cl'),
+      ('${EXTRANO}', 'google', 'otra@ejemplo.cl'),
+      ('${IMPOSTOR}', 'email', 'paty@ejemplo.cl');
+    insert into public.miembros values ('paty@ejemplo.cl');
   `)
 })
 
@@ -41,13 +50,17 @@ test('un miembro guarda y lee datos', async () => {
   ])
 })
 
+test('el correo de un miembro no sirve si la cuenta no es de Google', async () => {
+  expect(await como('authenticated', IMPOSTOR, 'select * from insumos')).toEqual([])
+})
+
 test('alguien con cuenta que no es miembro no ve ni guarda nada', async () => {
   expect(await como('authenticated', EXTRANO, 'select * from insumos')).toEqual([])
   await expect(
     como('authenticated', EXTRANO, `insert into insumos (nombre, unidad) values ('Sal', 'g')`),
   ).rejects.toThrow(/row-level security/)
   await expect(
-    como('authenticated', EXTRANO, `insert into miembros values ('${EXTRANO}')`),
+    como('authenticated', EXTRANO, `insert into miembros values ('otra@ejemplo.cl')`),
   ).rejects.toThrow(/permission denied/)
 })
 
