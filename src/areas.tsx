@@ -10,6 +10,17 @@ export interface Area {
 // El orden de esta lista es el orden del menú.
 export const areas: Area[] = [
   {
+    ruta: '/inicio',
+    nombre: 'Inicio',
+    // Casa
+    dibujo: (
+      <>
+        <path d="M16 2L1 15.5h4V30h22V15.5h4z" />
+        <path className="hueco" d="M12.5 30v-9h7v9z" />
+      </>
+    ),
+  },
+  {
     ruta: '/inventario',
     nombre: 'Inventario',
     // Saco de harina
