@@ -817,6 +817,40 @@ textarea {
   font-weight: 900;
 }
 
+/* Reporte de ganancias */
+.periodo {
+  display: grid;
+  gap: var(--separado);
+}
+
+.periodo + .mensaje {
+  margin-top: var(--separado);
+}
+
+.pasos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--junto);
+}
+
+.pasos strong {
+  grid-column: 1 / -1;
+  font: 900 var(--letra-seccion) / 1.1 var(--cartel);
+}
+
+.pasos button {
+  padding-inline: 0.5rem;
+}
+
+.lista + .total {
+  margin-top: var(--separado);
+}
+
+.sin-costo,
+.explicacion {
+  margin-top: 0.75rem;
+}
+
 /* Ventanas */
 dialog {
   width: min(28rem, calc(100vw - 1.5rem));

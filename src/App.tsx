@@ -16,6 +16,7 @@ import { DetalleCliente } from './pantallas/DetalleCliente'
 import { DetalleInsumo } from './pantallas/DetalleInsumo'
 import { Entrar } from './pantallas/Entrar'
 import { EditarReceta } from './pantallas/EditarReceta'
+import { Ganancias } from './pantallas/Ganancias'
 import { Horneados } from './pantallas/Horneados'
 import { Inicio } from './pantallas/Inicio'
 import { Inventario } from './pantallas/Inventario'
@@ -92,6 +93,7 @@ function Marco({ miCorreo }: { miCorreo?: string }) {
           <Route path="/ventas/clientes/:id" element={<DetalleCliente />} />
           <Route path="/compras" element={<Compras />} />
           <Route path="/compras/nueva" element={<NuevaCompra />} />
+          <Route path="/ganancias" element={<Ganancias />} />
           <Route path="/personas" element={<Personas miCorreo={miCorreo} />} />
           <Route path="*" element={<Navigate to="/inicio" replace />} />
         </Routes>
