@@ -411,3 +411,151 @@ test('quien no es miembro no usa recetas ni horneados', async () => {
     await expect(como('anon', '', sql)).rejects.toThrow(/permission denied/)
   }
 })
+
+// ---------- Ventas y cobranza ----------
+
+async function crearProducto(nombre: string, stock: number) {
+  const insumo = await crearInsumo(`Insumo de ${nombre}`)
+  await hornear(await guardarReceta(nombre, 10, [[insumo, 100]]), 1, stock)
+  const [{ id }] = await miembro(`select id from productos where nombre = '${nombre}'`)
+  return id as string
+}
+
+async function crearCliente(nombre: string) {
+  const [{ id }] = await miembro(`insert into clientes (nombre) values ('${nombre}') returning id`)
+  return id as string
+}
+
+type LineaVenta = [producto: string, cantidad: number, precio: number]
+interface Venta {
+  id?: string
+  fecha?: string
+  cliente?: string
+  pagado: number
+}
+
+async function vender(venta: Venta, ...lineas: LineaVenta[]) {
+  const { id = crypto.randomUUID(), fecha = '2026-12-11', cliente, pagado } = venta
+  const json = JSON.stringify(
+    lineas.map(([producto_id, cantidad, precio_unitario]) => ({ producto_id, cantidad, precio_unitario })),
+  )
+  const quien = cliente ? `'${cliente}'` : 'null'
+  await miembro(
+    `select registrar_venta('${id}', '${fecha}', ${quien}, '${json}', ${pagado}, 'efectivo')`,
+  )
+  return id
+}
+
+async function pagar(cliente: string, monto: number, id: string = crypto.randomUUID()) {
+  await miembro(`select registrar_pago('${id}', '2026-12-20', '${cliente}', ${monto}, 'transferencia')`)
+  return id
+}
+
+const deuda = async (cliente: string) =>
+  (await miembro(`select deuda from clientes_con_deuda where id = '${cliente}'`))[0].deuda
+
+const pagado = async (venta: string) =>
+  (await miembro(`select coalesce(sum(monto), 0)::int as n from pagos where venta_id = '${venta}'`))[0].n
+
+test('una venta pagada descuenta los productos y no deja deuda', async () => {
+  const pan = await crearProducto('Pan V1', 50)
+  const queque = await crearProducto('Queque V1', 5)
+  const id = await vender({ pagado: 5000 }, [pan, 10, 200], [queque, 2, 1500])
+  expect(await listas('Pan V1')).toBe(40)
+  expect(await listas('Queque V1')).toBe(3)
+  expect(await pagado(id)).toBe(5000)
+  expect(await miembro(`select total from ventas where id = '${id}'`)).toEqual([{ total: 5000 }])
+
+  // Borrarla devuelve los productos y quita el pago.
+  await miembro(`delete from ventas where id = '${id}'`)
+  expect(await listas('Pan V1')).toBe(50)
+  expect(await pagado(id)).toBe(0)
+})
+
+test('lo que no se paga queda como deuda del cliente', async () => {
+  const pan = await crearProducto('Pan V2', 50)
+  const rosa = await crearCliente('Rosa')
+  await vender({ cliente: rosa, pagado: 0 }, [pan, 10, 200])
+  await vender({ cliente: rosa, pagado: 500, fecha: '2026-12-09' }, [pan, 5, 200])
+  await vender({ cliente: rosa, pagado: 200, fecha: '2026-12-01' }, [pan, 1, 200])
+  expect(await deuda(rosa)).toBe(2500)
+  // La del 1 de diciembre ya está pagada, así que debe desde el 9.
+  expect(
+    await miembro(`select debe_desde::date::text as desde from clientes_con_deuda where id = '${rosa}'`),
+  ).toEqual([{ desde: '2026-12-09' }])
+})
+
+test('un pago cubre primero la venta más antigua', async () => {
+  const pan = await crearProducto('Pan V3', 50)
+  const luis = await crearCliente('Luis')
+  const nueva = await vender({ cliente: luis, pagado: 0, fecha: '2026-12-15' }, [pan, 10, 200])
+  const vieja = await vender({ cliente: luis, pagado: 0, fecha: '2026-12-12' }, [pan, 5, 200])
+
+  const id = await pagar(luis, 1300)
+  expect(await pagado(vieja)).toBe(1000)
+  expect(await pagado(nueva)).toBe(300)
+  expect(await deuda(luis)).toBe(1700)
+
+  // Reintentar no lo cobra dos veces, y borrarlo devuelve la deuda completa.
+  await pagar(luis, 1300, id)
+  expect(await deuda(luis)).toBe(1700)
+  await expect(pagar(luis, 1701)).rejects.toThrow('mayor que la deuda')
+  expect(await deuda(luis)).toBe(1700)
+  await miembro(`delete from pagos where abono_id = '${id}'`)
+  expect(await deuda(luis)).toBe(3000)
+
+  // Pagarlo todo una vez guardado también se puede reintentar.
+  const todo = await pagar(luis, 3000)
+  await pagar(luis, 3000, todo)
+  expect(await deuda(luis)).toBe(0)
+  await expect(pagar(luis, 0)).rejects.toThrow('no es válido')
+})
+
+test('una venta con un error no guarda nada', async () => {
+  const pan = await crearProducto('Pan V4', 50)
+  const ana = await crearCliente('Ana')
+  await expect(vender({ pagado: 0 }, [pan, 1, 200])).rejects.toThrow('quién queda debiendo')
+  await expect(vender({ cliente: ana, pagado: 201 }, [pan, 1, 200])).rejects.toThrow('no es válido')
+  await expect(vender({ cliente: ana, pagado: 0 })).rejects.toThrow('no tiene productos')
+  await expect(vender({ cliente: ana, pagado: 0 }, [pan, 1, 200], [pan, 0, 200])).rejects.toThrow()
+  expect(await listas('Pan V4')).toBe(50)
+  expect(await deuda(ana)).toBe(0)
+})
+
+test('reintentar la misma venta no la duplica', async () => {
+  const pan = await crearProducto('Pan V5', 50)
+  const id = await vender({ pagado: 200 }, [pan, 1, 200])
+  await expect(vender({ id, pagado: 200 }, [pan, 1, 200])).rejects.toMatchObject({ code: '23505' })
+  expect(await listas('Pan V5')).toBe(49)
+  expect(await pagado(id)).toBe(200)
+})
+
+test('se puede vender más de lo anotado, y cambiar el precio no altera la venta', async () => {
+  const pan = await crearProducto('Pan V6', 5)
+  const id = await vender({ pagado: 1600 }, [pan, 8, 200])
+  expect(await listas('Pan V6')).toBe(-3)
+  await miembro(`update productos set precio_venta = 300 where id = '${pan}'`)
+  expect(await miembro(`select total from ventas where id = '${id}'`)).toEqual([{ total: 1600 }])
+})
+
+test('no se repite un cliente cambiando mayúsculas', async () => {
+  await crearCliente('Marta')
+  await expect(crearCliente('marta')).rejects.toMatchObject({ code: '23505' })
+})
+
+test('quien no es miembro no ve deudas ni anota ventas o pagos', async () => {
+  const pan = await crearProducto('Pan V7', 5)
+  const cliente = await crearCliente('Pedro')
+  await vender({ cliente, pagado: 0 }, [pan, 1, 200])
+  const json = JSON.stringify([{ producto_id: pan, cantidad: 1, precio_unitario: 200 }])
+  const venta = `select registrar_venta('${crypto.randomUUID()}', now(), null, '${json}', 200, 'efectivo')`
+  const pago = `select registrar_pago('${crypto.randomUUID()}', now(), '${cliente}', 200, 'efectivo')`
+
+  expect(await como('authenticated', EXTRANO, 'select * from clientes_con_deuda')).toEqual([])
+  await expect(como('authenticated', EXTRANO, venta)).rejects.toThrow(/row-level security/)
+  await expect(como('authenticated', EXTRANO, pago)).rejects.toThrow('mayor que la deuda')
+  expect(await deuda(cliente)).toBe(200)
+  for (const sql of ['select * from clientes_con_deuda', venta, pago]) {
+    await expect(como('anon', '', sql)).rejects.toThrow(/permission denied/)
+  }
+})

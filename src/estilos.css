@@ -103,32 +103,6 @@ h1 {
   color: var(--texto-suave);
 }
 
-.pendiente {
-  padding: 1.25rem;
-  background: var(--superficie);
-  border: 1px solid var(--borde);
-  border-radius: 0.75rem;
-}
-
-.pendiente h2 {
-  margin: 0;
-  font-size: 1.125rem;
-}
-
-.pendiente p {
-  margin: 0.25rem 0 0.75rem;
-}
-
-.pendiente ul {
-  margin: 0;
-  padding-left: 1.25rem;
-}
-
-.contador {
-  color: var(--texto-suave);
-  font-size: 0.875rem;
-}
-
 button {
   min-height: 2.75rem;
   border-radius: 0.5rem;
@@ -276,6 +250,14 @@ textarea {
   width: 6.5rem;
 }
 
+/* Dos campos cortos lado a lado. */
+.par {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: 0.75rem;
+}
+
 textarea {
   padding: 0.5rem 0.75rem;
 }
@@ -384,6 +366,10 @@ main > h2 {
   font-weight: 400;
 }
 
+.fila small a {
+  color: var(--verde);
+}
+
 .cifra {
   flex-shrink: 0;
   font-weight: 700;
@@ -391,7 +377,8 @@ main > h2 {
   text-align: right;
 }
 
-.fila .aviso {
+.fila .aviso,
+label .aviso {
   color: #8a4b00;
   font-weight: 600;
 }
@@ -407,6 +394,13 @@ main > h2 {
   font-size: 2.25rem;
   font-weight: 700;
   line-height: 1.2;
+}
+
+.telefono {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--verde);
 }
 
 .vacio {

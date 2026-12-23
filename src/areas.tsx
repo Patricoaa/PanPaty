@@ -4,18 +4,6 @@ export interface Area {
   ruta: string
   nombre: string
   icono: ReactNode
-  /** Solo en las áreas que aún no se construyen. */
-  provisoria?: Provisoria
-}
-
-export interface Provisoria {
-  descripcion: string
-  /** Lo que se podrá hacer aquí cuando se construya el área. */
-  pendientes: string[]
-  /** Nombre de lo que se cuenta, en singular y plural. */
-  registro: [string, string]
-  /** Tabla principal del área en la base de datos. */
-  tabla: string
 }
 
 // El orden de esta lista es el orden del menú.
@@ -39,16 +27,6 @@ export const areas: Area[] = [
     ruta: '/ventas',
     nombre: 'Ventas',
     icono: <path d="M3 7h18v10H3zM14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0M6 12h.01M18 12h.01" />,
-    provisoria: {
-      descripcion: 'Lo que vendes y lo que te deben.',
-      pendientes: [
-        'Anotar una venta, pagada o fiada',
-        'Registrar abonos',
-        'Ver quién debe y cuánto',
-      ],
-      registro: ['venta guardada', 'ventas guardadas'],
-      tabla: 'ventas',
-    },
   },
   {
     ruta: '/compras',
